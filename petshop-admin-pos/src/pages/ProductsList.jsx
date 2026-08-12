@@ -10,7 +10,7 @@ export default function ProductsList() {
 
   useEffect(() => {
     let isMounted = true;
-    api.get('/shop/products')
+    api.get('/admin/products')
       .then((res) => {
         if (isMounted) {
           const list = res.data?.data?.data || res.data?.data || res.data || [];
@@ -99,18 +99,33 @@ export default function ProductsList() {
                         {product.category?.name || '-'}
                       </td>
                       <td className="py-4 px-6 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1 font-bold px-2.5 py-1 rounded-lg text-xs border ${
-                            product.stock_quantity <= product.min_stock_alert
-                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/40'
-                              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/40'
-                          }`}
-                        >
-                          {product.stock_quantity}
-                          {product.stock_quantity <= product.min_stock_alert && (
-                            <AlertTriangle className="w-3.5 h-3.5 ml-1" />
+                        <div className="flex flex-col items-center gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1 font-bold px-2.5 py-1 rounded-lg text-xs border ${
+                              product.stock_quantity <= product.min_stock_alert
+                                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/40'
+                                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900/40'
+                            }`}
+                          >
+                            Total: {product.stock_quantity}
+                            {product.stock_quantity <= product.min_stock_alert && (
+                              <AlertTriangle className="w-3.5 h-3.5 ml-1" />
+                            )}
+                          </span>
+                          {product.stores && product.stores.length > 0 && (
+                            <div className="flex flex-wrap gap-1 justify-center max-w-[160px] mt-0.5">
+                              {product.stores.map((st) => (
+                                <span 
+                                  key={st.id} 
+                                  className="text-[10px] font-mono px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 font-semibold"
+                                  title={`${st.name}: ${st.pivot?.quantity || 0}`}
+                                >
+                                  {st.code || st.name.split(' ')[0]}: <strong>{parseFloat(st.pivot?.quantity || 0)}</strong>
+                                </span>
+                              ))}
+                            </div>
                           )}
-                        </span>
+                        </div>
                       </td>
                       <td className="py-4 px-6 text-right font-extrabold text-gray-900 dark:text-white">
                         {parseFloat(product.price_sell || 0).toFixed(2)} DH

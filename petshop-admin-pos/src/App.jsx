@@ -15,6 +15,8 @@ import CategoriesManagement from './pages/CategoriesManagement';
 import StoreSettings from './pages/StoreSettings';
 import FaqsManagement from './pages/FaqsManagement';
 import BlogManagement from './pages/BlogManagement';
+import WebOrdersManagement from './pages/WebOrdersManagement';
+import StoresManagement from './pages/StoresManagement';
 
 export default function App() {
   return (
@@ -43,6 +45,24 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['CAISSIER', 'ADMIN']}>
                     <PosTerminalPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Web Orders (E-Commerce): Accessible by CAISSIER & ADMIN */}
+              <Route
+                path="/web-orders"
+                element={
+                  <ProtectedRoute allowedRoles={['CAISSIER', 'ADMIN']}>
+                    <WebOrdersManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/orders"
+                element={
+                  <ProtectedRoute allowedRoles={['CAISSIER', 'ADMIN']}>
+                    <WebOrdersManagement />
                   </ProtectedRoute>
                 }
               />
@@ -111,6 +131,24 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
                     <StoreSettings />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Stores Management (Multi-Magasins): Accessible by ADMIN */}
+              <Route
+                path="/stores"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <StoresManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/stores"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <StoresManagement />
                   </ProtectedRoute>
                 }
               />

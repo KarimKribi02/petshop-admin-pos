@@ -41,24 +41,30 @@ export default function SupplierPurchasesHistory() {
       if (selectedSupplier) params.append('supplier_id', selectedSupplier);
       if (blSearch) params.append('bl_number', blSearch);
 
-      const res = await axios.get(`/admin/suppliers/purchases-history?${params.toString()}`);
-      const movements = res.data?.data?.movements?.data || res.data?.data?.data || [];
+      const res = await axios.get(`/suppliers/purchases-history?${params.toString()}`);
       
-      setHistoryData(movements);
-
-      // Calculate total quantity & total cost
-      let totalQty = 0;
-      let totalCost = 0;
-      movements.forEach((m) => {
-        const qty = m.quantity || 0;
-        const buyPrice = m.product?.price_buy || 0;
-        totalQty += qty;
-        totalCost += qty * buyPrice;
-      });
-
-      setTotals({ quantity: totalQty, cost: totalCost });
+      if (res.data?.status === 'success' && res.data?.data) {
+        const responseData = res.data.data;
+        const list = Array.isArray(responseData)
+          ? responseData
+          : responseData.movements?.data || responseData.movements || [];
+        
+        setHistoryData(list);
+        setTotals({
+          quantity: responseData.total_quantity || 0,
+          cost: responseData.total_amount || 0,
+        });
+      } else if (res.data?.data) {
+        const responseData = res.data.data;
+        const list = Array.isArray(responseData)
+          ? responseData
+          : responseData.movements?.data || responseData.movements || [];
+        setHistoryData(list);
+      }
     } catch (err) {
-      console.error('Error fetching supplier history:', err);
+      console.error('Error fetching supplier history:', err.response?.data || err.message);
+      setHistoryData([]);
+      setTotals({ quantity: 0, cost: 0 });
     } finally {
       setLoading(false);
     }

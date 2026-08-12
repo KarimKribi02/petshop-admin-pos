@@ -1,4 +1,764 @@
-import PosTerminalPage from './PosTerminalPage';
+import React, { useState, useEffect, useCallback } from 'react';
+import axios from '../api/axios';
+import PosReceipt from '../components/PosReceipt';
+import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { useAuth } from '../context/AuthContext';
+import { 
+  Search, 
+  Plus, 
+  Minus, 
+  Trash2, 
+  ShoppingBag, 
+  Banknote, 
+  CreditCard, 
+  CheckCircle, 
+  Loader2, 
+  X, 
+  Package, 
+  Scale, 
+  Grid,
+  AlertCircle,
+  Store
+} from 'lucide-react';
 
-export default PosTerminalPage;
-export { PosTerminalPage as PosTerminal };
+export default function PosTerminal() {
+  const { user } = useAuth();
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const [cart, setCart] = useState([]);
+  const [paymentMethod, setPaymentMethod] = useState('CASH'); // 'CASH' or 'TPE'
+  const [amountReceived, setAmountReceived] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const [successOrder, setSuccessOrder] = useState(null);
+  const [showReceipt, setShowReceipt] = useState(false);
+  const [receiptNumber] = useState(() => Date.now().toString().slice(-6));
+
+  // Calculate Change / Rendu Monnaie
+  const changeAmount = () => {
+    const received = parseFloat(amountReceived) || 0;
+    return Math.max(0, received - totalAmount);
+  };
+
+  // Weight Modal State (pour Vente au Kilo)
+  const [weightProduct, setWeightProduct] = useState(null);
+  const [enteredGrams, setEnteredGrams] = useState('');
+
+  // Helper for image URLs
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+      return url;
+    }
+    return `http://localhost:8000${url.startsWith('/') ? '' : '/'}${url}`;
+  };
+
+  // Fetch Products & Categories
+  const fetchPosData = async () => {
+    try {
+      const [prodRes, catRes] = await Promise.all([
+        axios.get('/pos/products').catch(() => axios.get('/admin/products')),
+        axios.get('/shop/categories')
+      ]);
+      setProducts(prodRes.data?.data?.data || prodRes.data?.data || []);
+      setCategories(catRes.data?.data || catRes.data || []);
+    } catch (err) {
+      console.error('Error fetching POS data:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchPosData();
+  }, []);
+
+  // Helper to get available stock specifically for the Cashier's assigned store
+  const getProductStoreStock = (product) => {
+    if (!product) return 0;
+
+    // 1. If product has per-store breakdown and user is assigned to a store
+    if (user?.store_id && Array.isArray(product.stores) && product.stores.length > 0) {
+      const storeObj = product.stores.find((s) => Number(s.id) === Number(user.store_id));
+      if (storeObj && storeObj.pivot?.quantity !== undefined && storeObj.pivot?.quantity !== null) {
+        return parseFloat(storeObj.pivot.quantity);
+      }
+    }
+
+    // 2. Specific store stock alias fields
+    if (product.store_stock_quantity !== undefined && product.store_stock_quantity !== null) {
+      return parseFloat(product.store_stock_quantity);
+    }
+    if (product.quantity_stock !== undefined && product.quantity_stock !== null) {
+      return parseFloat(product.quantity_stock);
+    }
+    if (product.quantity !== undefined && product.quantity !== null) {
+      return parseFloat(product.quantity);
+    }
+    if (product.stock_quantity !== undefined && product.stock_quantity !== null) {
+      return parseFloat(product.stock_quantity);
+    }
+
+    return 0;
+  };
+
+  // Handle Add to Cart (Manual Click or Scanner)
+  const handleAddToCart = (product) => {
+    setError(null);
+    if (!product) return;
+
+    if (product.unit_type === 'WEIGHT') {
+      setWeightProduct(product);
+      setEnteredGrams('');
+      return;
+    }
+
+    const availableStock = getProductStoreStock(product);
+
+    setCart((prevCart) => {
+      const existing = prevCart.find((item) => item.id === product.id);
+      if (existing) {
+        if (existing.quantity + 1 > availableStock) {
+          setError(`Stock insuffisant en magasin pour "${product.title}" (${availableStock} dispo)`);
+          return prevCart;
+        }
+        return prevCart.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1, stock_quantity: availableStock, quantity_stock: availableStock }
+            : item
+        );
+      }
+
+      if (availableStock < 1) {
+        setError(`"${product.title}" est en rupture de stock dans votre magasin!`);
+        return prevCart;
+      }
+
+      return [...prevCart, { 
+        ...product, 
+        quantity: 1, 
+        stock_quantity: availableStock, 
+        quantity_stock: availableStock 
+      }];
+    });
+  };
+
+  // Confirm Weight Item (Vente au Kilo)
+  const confirmWeightItem = () => {
+    const grams = parseFloat(enteredGrams);
+    if (!grams || grams <= 0 || !weightProduct) return;
+
+    const pricePerKg = parseFloat(weightProduct.price_sell);
+    const calculatedPrice = (grams / 1000) * pricePerKg;
+    const kgQty = grams / 1000;
+
+    const cartItem = {
+      ...weightProduct,
+      cart_id: `${weightProduct.id}-${Date.now()}`,
+      quantity: kgQty,
+      is_weight: true,
+      unit_type: 'WEIGHT',
+      display_title: `${weightProduct.title} (${grams >= 1000 ? (grams / 1000).toFixed(2) + ' Kg' : grams + ' g'})`,
+      weight_label: grams >= 1000 ? `${(grams / 1000).toFixed(2)} Kg` : `${grams} g`,
+      price_sell: pricePerKg,
+      total_item_price: calculatedPrice,
+    };
+
+    setCart((prev) => [...prev, cartItem]);
+    setWeightProduct(null);
+    setEnteredGrams('');
+  };
+
+  // Hardware Scanner Listener
+  const handleBarcodeScanned = useCallback((scannedBarcode) => {
+    if (!scannedBarcode) return;
+    const trimmed = scannedBarcode.trim();
+    const found = products.find((p) => p.barcode && p.barcode.toString().trim() === trimmed);
+    if (found) {
+      handleAddToCart(found);
+    } else {
+      // Fallback API lookup if not in preloaded products
+      axios.get(`/stock/barcode/${trimmed}`)
+        .then((res) => {
+          if (res.data?.data) {
+            handleAddToCart(res.data.data);
+          } else {
+            setError(`Produit non trouvé pour code-barres: ${trimmed}`);
+          }
+        })
+        .catch(() => {
+          setError(`Produit non trouvé pour code-barres: ${trimmed}`);
+        });
+    }
+  }, [products]);
+
+  useBarcodeScanner(handleBarcodeScanned);
+
+  // 1. Auto-Scan & Add to Cart Effect (Auto-Detector)
+  useEffect(() => {
+    if (!searchTerm || searchTerm.trim() === '') return;
+
+    const trimmed = searchTerm.trim();
+    // Search for EXACT Barcode match
+    const matchedProduct = products.find(
+      (p) => p.barcode && p.barcode.toString().trim() === trimmed
+    );
+
+    if (matchedProduct) {
+      // Automatically trigger Add to Cart
+      handleAddToCart(matchedProduct);
+
+      // Clear Search Input immediately for the next scan!
+      setSearchTerm('');
+    }
+  }, [searchTerm, products]);
+
+  // 2. Handle KeyDown (Enter Key from Barcode Scanner)
+  const handleSearchKeyDown = async (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const trimmed = searchTerm.trim();
+      if (!trimmed) return;
+
+      const matchedProduct = products.find(
+        (p) => p.barcode && p.barcode.toString().trim() === trimmed
+      );
+      if (matchedProduct) {
+        handleAddToCart(matchedProduct);
+        setSearchTerm('');
+      } else {
+        try {
+          const res = await axios.get(`/stock/barcode/${trimmed}`);
+          if (res.data?.data) {
+            handleAddToCart(res.data.data);
+            setSearchTerm('');
+          } else {
+            setError(`Produit non trouvé pour code-barres: ${trimmed}`);
+          }
+        } catch {
+          setError(`Produit non trouvé pour code-barres: ${trimmed}`);
+        }
+      }
+    }
+  };
+
+  // Quantity Change Handlers
+  const handleQuantityInput = (cartId, val, maxStock) => {
+    const qty = parseInt(val, 10);
+    if (isNaN(qty) || qty <= 0) return;
+    const limit = maxStock !== undefined ? maxStock : 9999;
+    setCart((prev) =>
+      prev.map((item) =>
+        (item.cart_id || item.id) === cartId
+          ? { ...item, quantity: Math.min(qty, limit) }
+          : item
+      )
+    );
+  };
+
+  const updateQty = (cartId, delta, maxStock) => {
+    const limit = maxStock !== undefined ? maxStock : 9999;
+    setCart((prev) =>
+      prev
+        .map((item) => {
+          if ((item.cart_id || item.id) === cartId) {
+            const nextQty = item.quantity + delta;
+            if (nextQty <= 0) return null;
+            return { ...item, quantity: Math.min(nextQty, limit) };
+          }
+          return item;
+        })
+        .filter(Boolean)
+    );
+  };
+
+  const removeItem = (cartId) => {
+    setCart((prev) => prev.filter((item) => (item.cart_id || item.id) !== cartId));
+  };
+
+  // Filtered Products for Visual Grid
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch =
+      (p.title && p.title.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (p.barcode && p.barcode.includes(searchTerm));
+    const matchesCategory =
+      selectedCategory === 'ALL' || String(p.category_id) === String(selectedCategory);
+    return matchesSearch && matchesCategory;
+  });
+
+  // Calculate Totals
+  const totalAmount = cart.reduce((sum, item) => {
+    const price = item.is_weight
+      ? (item.total_item_price || (item.quantity * parseFloat(item.price_sell)))
+      : item.quantity * parseFloat(item.price_sell);
+    return sum + price;
+  }, 0);
+
+  // Checkout Handler
+  const handleCheckout = async () => {
+    if (cart.length === 0 || submitting) return;
+
+    setSubmitting(true);
+    setError(null);
+    setSuccessOrder(null);
+
+    const payload = {
+      payment_method: paymentMethod,
+      items: cart.map((item) => ({
+        barcode: item.barcode,
+        quantity: item.quantity,
+      })),
+    };
+
+    try {
+      const response = await axios.post('/pos/checkout', payload);
+      const orderResult = response.data?.data;
+
+      const received = parseFloat(amountReceived) || 0;
+      const change = changeAmount();
+
+      setSuccessOrder({
+        ...orderResult,
+        order: {
+          ...(orderResult?.order || {}),
+          amount_received: received > 0 ? received : (orderResult?.order?.total_amount || totalAmount),
+          change_amount: change,
+        },
+        amount_received: received > 0 ? received : (orderResult?.order?.total_amount || totalAmount),
+        change_amount: change,
+      });
+      setShowReceipt(true);
+      setCart([]);
+      setAmountReceived('');
+    } catch (err) {
+      console.error('Checkout Error:', err);
+      setError(err.response?.data?.message || 'Erreur lors de la validation de la commande.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="p-6 max-w-[1600px] mx-auto min-h-screen bg-slate-50/60 font-sans">
+      
+      {/* 🖨️ Thermal Receipt Printer Modal */}
+      {showReceipt && successOrder && (
+        <PosReceipt
+          orderData={successOrder}
+          onClose={() => setShowReceipt(false)}
+        />
+      )}
+
+      {/* Error / Alert Toast */}
+      {error && (
+        <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl flex items-center justify-between shadow-sm animate-fade-in">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
+            <span className="text-xs font-bold">{error}</span>
+          </div>
+          <button onClick={() => setError(null)} className="text-rose-400 hover:text-rose-600 p-1">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Layout Grid: Left (Products Grid 65%) | Right (Panier / Checkout 35%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        {/* 🛍️ LEFT SECTION: Products Visual Catalogue & Search (8 Cols) */}
+        <div className="lg:col-span-7 xl:col-span-8 space-y-5">
+          
+          {/* Top Search Bar & Category Pills */}
+          <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+            
+            {/* Cashier Assigned Store Banner */}
+            {user?.store && (
+              <div className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-2xl border border-emerald-200 dark:border-emerald-800 text-xs font-bold w-fit">
+                <Store className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span>Caisse : <strong>{user.store.name} ({user.store.code})</strong></span>
+              </div>
+            )}
+
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search menu items or scan barcode..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200/80 rounded-2xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:bg-white transition"
+              />
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('ALL')}
+                className={`px-4 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+                  selectedCategory === 'ALL'
+                    ? 'bg-emerald-800 text-white shadow-md shadow-emerald-800/20'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                }`}
+              >
+                <Grid className="w-3.5 h-3.5" /> All Products
+              </button>
+
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id.toString())}
+                  className={`px-4 py-2 rounded-2xl text-xs font-extrabold transition whitespace-nowrap cursor-pointer ${
+                    selectedCategory === cat.id.toString()
+                      ? 'bg-emerald-800 text-white shadow-md shadow-emerald-800/20'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+
+          </div>
+
+          {/* 📦 Products Visual Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredProducts.length === 0 ? (
+              <div className="col-span-full py-16 text-center text-slate-400 space-y-2 bg-white rounded-3xl border border-slate-200/80">
+                <Package className="w-12 h-12 mx-auto text-slate-300" />
+                <p className="text-sm font-bold text-slate-600">Aucun produit trouvé</p>
+                <p className="text-xs text-slate-400">Essayez un autre mot-clé ou catégorie.</p>
+              </div>
+            ) : (
+              filteredProducts.map((product) => {
+                const stock = getProductStoreStock(product);
+                const displayImg = getImageUrl(product.image || product.image_url);
+
+                return (
+                  <div
+                    key={product.id}
+                    className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between group"
+                  >
+                    {/* Product Thumbnail */}
+                    <div className="w-full h-28 bg-slate-50 rounded-2xl mb-3 flex items-center justify-center p-2 overflow-hidden border border-slate-100 group-hover:scale-105 transition duration-200">
+                      {displayImg ? (
+                        <img 
+                          src={displayImg} 
+                          alt={product.title} 
+                          className="w-full h-full object-contain"
+                          onError={(e) => { e.target.onerror = null; e.target.style.display = 'none'; }}
+                        />
+                      ) : (
+                        <Package className="w-10 h-10 text-slate-300" />
+                      )}
+                    </div>
+
+                    {/* Info & Price */}
+                    <div className="space-y-1">
+                      <h4 className="font-extrabold text-slate-900 text-xs truncate" title={product.title}>
+                        {product.title}
+                      </h4>
+                      <span className="text-[11px] font-mono font-bold text-slate-400 block">
+                        {product.unit_type === 'WEIGHT' 
+                          ? `${parseFloat(product.price_sell).toFixed(2)} DH / Kg` 
+                          : `${parseFloat(product.price_sell).toFixed(2)} DH`}
+                      </span>
+                    </div>
+
+                    {/* Add Button (+) */}
+                    <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
+                      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-lg ${
+                        stock <= 0 
+                          ? 'bg-rose-50 text-rose-600' 
+                          : 'text-emerald-700 bg-emerald-50'
+                      }`}>
+                        Stock: {stock} {user?.store ? `(${user.store.code || user.store.name.split(' ')[0]})` : ''}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => handleAddToCart(product)}
+                        className="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white flex items-center justify-center transition shadow-md active:scale-95 cursor-pointer"
+                        title="Ajouter au panier"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+        </div>
+
+        {/* 🛒 RIGHT SECTION: Receipt / Order Sidebar (4 Cols) */}
+        <div className="lg:col-span-5 xl:col-span-4 bg-white rounded-3xl border border-slate-200/80 shadow-lg p-6 space-y-6 sticky top-6">
+          
+          {/* Header Receipt Info */}
+          <div className="flex justify-between items-center border-b border-slate-100 pb-4">
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase block tracking-wider">Purchase Receipt</span>
+              <h3 className="text-base font-black text-slate-900">#{receiptNumber}</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCart([]);
+                setAmountReceived('');
+              }}
+              className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition cursor-pointer"
+              title="Vider le panier"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Cart Items List */}
+          <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+            {cart.length === 0 ? (
+              <div className="py-12 text-center text-slate-400 space-y-2">
+                <ShoppingBag className="w-10 h-10 mx-auto text-slate-300" />
+                <p className="text-xs font-bold text-slate-600">Le panier est vide.</p>
+                <p className="text-[11px]">Cliquez sur un produit pour l'ajouter.</p>
+              </div>
+            ) : (
+              cart.map((item) => {
+                const itemId = item.cart_id || item.id;
+                const itemPrice = item.is_weight
+                  ? (item.total_item_price || (item.quantity * parseFloat(item.price_sell)))
+                  : item.quantity * parseFloat(item.price_sell);
+                const stockLimit = item.quantity_stock !== undefined ? item.quantity_stock : (item.stock_quantity !== undefined ? item.stock_quantity : (item.quantity !== undefined ? item.quantity : 999));
+                const itemImg = getImageUrl(item.image || item.image_url);
+
+                return (
+                  <div key={itemId} className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-3">
+                    
+                    {/* Item Thumbnail & Title */}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-10 h-10 bg-white rounded-xl border border-slate-200 p-1 flex-shrink-0 flex items-center justify-center overflow-hidden">
+                        {itemImg ? (
+                          <img src={itemImg} alt={item.title} className="w-full h-full object-contain" />
+                        ) : (
+                          <Package className="w-5 h-5 text-slate-300" />
+                        )}
+                      </div>
+                      <div className="truncate">
+                        <h5 className="font-extrabold text-slate-900 text-xs truncate">
+                          {item.display_title || item.title}
+                        </h5>
+                        <span className="text-[10px] font-bold text-slate-400 block">
+                          {item.is_weight ? `${item.weight_label}` : `${parseFloat(item.price_sell).toFixed(2)} DH / u`}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Controls & Price */}
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {!item.is_weight ? (
+                        <div className="flex items-center bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                          <button
+                            type="button"
+                            onClick={() => updateQty(itemId, -1, stockLimit)}
+                            className="px-2 py-1 text-slate-500 hover:bg-slate-100 font-bold cursor-pointer"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          
+                          <input
+                            type="number"
+                            min="1"
+                            value={item.quantity}
+                            onChange={(e) => handleQuantityInput(itemId, e.target.value, stockLimit)}
+                            className="w-10 text-center font-black text-xs text-slate-900 py-0.5 focus:outline-none"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => updateQty(itemId, 1, stockLimit)}
+                            className="px-2 py-1 text-slate-500 hover:bg-slate-100 font-bold cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => removeItem(itemId)}
+                          className="p-1 text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                          title="Supprimer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      <span className="font-black text-xs text-slate-900 min-w-[60px] text-right">
+                        {itemPrice.toFixed(2)} DH
+                      </span>
+                    </div>
+
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Payment Method Selector */}
+          <div className="space-y-2 pt-3 border-t border-slate-100">
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Mode de Paiement</span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('CASH')}
+                className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 border transition cursor-pointer ${
+                  paymentMethod === 'CASH'
+                    ? 'bg-emerald-800 border-emerald-800 text-white shadow-md'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Banknote className="w-4 h-4" /> Espèces (CASH)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('TPE')}
+                className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 border transition cursor-pointer ${
+                  paymentMethod === 'TPE'
+                    ? 'bg-blue-600 border-blue-600 text-white shadow-md'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <CreditCard className="w-4 h-4" /> Carte / TPE
+              </button>
+            </div>
+          </div>
+
+          {/* Cash Change Calculator (Montant Reçu & Rendu Monnaie) */}
+          {paymentMethod === 'CASH' && (
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <div className="flex justify-between items-center">
+                <label className="text-xs font-extrabold text-slate-600 uppercase">Montant Donné par Client (DH)</label>
+                <span className="text-[10px] text-slate-400 font-bold">Calculateur de Rendu</span>
+              </div>
+
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder={`Ex: ${Math.ceil(totalAmount / 50) * 50 || 100}`}
+                  value={amountReceived}
+                  onChange={(e) => setAmountReceived(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-black text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800/20"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">DH</span>
+              </div>
+
+              {/* Big Clear Change Display */}
+              {parseFloat(amountReceived) > 0 && (
+                <div className="flex justify-between items-center pt-2 border-t border-slate-200">
+                  <span className="text-xs font-black text-slate-500 uppercase">RENDU MONNAIE:</span>
+                  <span className={`text-base font-black ${parseFloat(amountReceived) >= totalAmount ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    {changeAmount().toFixed(2)} DH
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Total & Checkout */}
+          <div className="pt-2 border-t border-slate-100 space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-extrabold text-slate-500 uppercase">Total Net</span>
+              <span className="text-2xl font-black text-emerald-800">
+                {totalAmount.toFixed(2)} <span className="text-xs font-bold text-slate-400">DH</span>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={cart.length === 0 || submitting}
+              onClick={handleCheckout}
+              className="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider rounded-2xl transition shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+            >
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  <CheckCircle className="w-4 h-4" />
+                  Place Order — {totalAmount.toFixed(2)} DH
+                </>
+              )}
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* ⚖️ Weight Input Modal (Vente au Kilo) */}
+      {weightProduct && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-5">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                <Scale className="w-5 h-5 text-emerald-800" /> Saisie du Poids
+              </h3>
+              <button 
+                type="button"
+                onClick={() => setWeightProduct(null)} 
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
+              <span className="text-xs font-bold text-emerald-800 block uppercase">{weightProduct.title}</span>
+              <span className="text-xs font-black text-slate-900">Prix: {parseFloat(weightProduct.price_sell).toFixed(2)} DH / Kg</span>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">Poids pesé (en Grammes)</label>
+              <input
+                type="number"
+                autoFocus
+                placeholder="Ex: 350 pour 350g"
+                value={enteredGrams}
+                onChange={(e) => setEnteredGrams(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    confirmWeightItem();
+                  }
+                }}
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+              />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button 
+                type="button"
+                onClick={() => setWeightProduct(null)} 
+                className="px-5 py-2.5 bg-slate-100 font-bold rounded-xl text-xs uppercase cursor-pointer hover:bg-slate-200 transition"
+              >
+                Cancel
+              </button>
+              <button 
+                type="button"
+                onClick={confirmWeightItem} 
+                className="px-6 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl text-xs uppercase cursor-pointer shadow-md transition"
+              >
+                Ajouter
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

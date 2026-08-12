@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { useAuth } from '../context/AuthContext';
 import axios from '../api/axios';
 import { 
   Barcode, 
@@ -9,10 +10,12 @@ import {
   Search, 
   Loader2,
   Truck,
-  FileText
+  FileText,
+  Store
 } from 'lucide-react';
 
 export default function MagasinierStockScan() {
+  const { user } = useAuth();
   const [barcodeInput, setBarcodeInput] = useState('');
   const [scannedProduct, setScannedProduct] = useState(null);
   const [quantityToAdd, setQuantityToAdd] = useState(1);
@@ -132,9 +135,17 @@ export default function MagasinierStockScan() {
             Scannez le code-barres du produit pour alimenter le stock en temps réel.
           </p>
         </div>
-        <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-4 py-2 rounded-xl border border-blue-100 dark:border-blue-900/40 font-medium text-sm">
-          <Barcode className="w-5 h-5 animate-pulse" />
-          <span>Scanner Matériel Actif ⚡</span>
+        <div className="flex flex-wrap items-center gap-3">
+          {user?.store && (
+            <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 px-4 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 font-bold text-xs">
+              <Store className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Branche: <strong>{user.store.name} ({user.store.code})</strong></span>
+            </div>
+          )}
+          <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-4 py-2 rounded-xl border border-blue-100 dark:border-blue-900/40 font-medium text-sm">
+            <Barcode className="w-5 h-5 animate-pulse" />
+            <span>Scanner Matériel Actif ⚡</span>
+          </div>
         </div>
       </div>
 
@@ -186,29 +197,48 @@ export default function MagasinierStockScan() {
           
           {/* Left Column: Product Real-Time Details & Stock Badge */}
           <div className="p-6 space-y-6 bg-gray-50/50 dark:bg-slate-900/50">
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-100/60 dark:bg-blue-950/60 px-3 py-1 rounded-full">
-                {scannedProduct.category?.name || 'Catégorie Générale'}
-              </span>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white mt-3">{scannedProduct.title}</h2>
-              <p className="text-sm font-mono text-gray-500 dark:text-gray-400 mt-1">Code-barres: {scannedProduct.barcode}</p>
+            <div className="flex items-start gap-4">
+              <div className="w-16 h-16 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                {scannedProduct.image ? (
+                  <img src={scannedProduct.image} alt={scannedProduct.title} className="w-full h-full object-cover" />
+                ) : (
+                  <PackagePlus className="w-8 h-8 text-blue-400" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-100/60 dark:bg-blue-950/60 px-3 py-1 rounded-full">
+                  {scannedProduct.category?.name || 'Catégorie Générale'}
+                </span>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mt-2 truncate">{scannedProduct.title}</h2>
+                <p className="text-sm font-mono text-gray-500 dark:text-gray-400 mt-0.5">Code-barres: {scannedProduct.barcode}</p>
+              </div>
             </div>
 
             {/* Live Stock Counter Widget */}
-            <div className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm space-y-2">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Stock Actuel en Magasin</span>
+            <div className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                  Stock {user?.store ? `(${user.store.code || user.store.name})` : 'Magasin'}
+                </span>
+                {scannedProduct.stock_quantity <= scannedProduct.min_stock_alert && (
+                  <span className="flex items-center gap-1.5 text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-md">
+                    <AlertTriangle className="w-3.5 h-3.5" /> Stock Bas
+                  </span>
+                )}
+              </div>
+
               <div className="flex items-baseline justify-between">
                 <span className={`text-4xl font-black ${
-                  scannedProduct.stock_quantity <= scannedProduct.min_stock_alert 
+                  (scannedProduct.store_stock_quantity !== undefined ? scannedProduct.store_stock_quantity : scannedProduct.stock_quantity) <= scannedProduct.min_stock_alert 
                     ? 'text-amber-500' 
                     : 'text-gray-900 dark:text-white'
                 }`}>
-                  {scannedProduct.stock_quantity} <span className="text-base font-normal text-gray-500 dark:text-gray-400">unités</span>
+                  {scannedProduct.store_stock_quantity !== undefined ? scannedProduct.store_stock_quantity : scannedProduct.stock_quantity} <span className="text-base font-normal text-gray-500 dark:text-gray-400">unités en rayon</span>
                 </span>
                 
-                {scannedProduct.stock_quantity <= scannedProduct.min_stock_alert && (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-md">
-                    <AlertTriangle className="w-3.5 h-3.5" /> Stock Bas
+                {scannedProduct.store_stock_quantity !== undefined && (
+                  <span className="text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-lg">
+                    Total Global: {scannedProduct.stock_quantity}
                   </span>
                 )}
               </div>

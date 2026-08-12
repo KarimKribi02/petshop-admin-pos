@@ -40,6 +40,62 @@ export default function PosReceipt({ orderData, onClose }) {
     timeStyle: 'short',
   });
 
+  // 🖨️ Direct Silent Thermal Print or Standard Browser Print
+  const handlePrintTicket = () => {
+    const receiptEl = document.getElementById('receipt-printable-area') || document.getElementById('thermal-receipt');
+    const receiptHtml = receiptEl?.outerHTML;
+
+    if (typeof window !== 'undefined' && window.require && receiptHtml) {
+      try {
+        const { ipcRenderer } = window.require('electron');
+        ipcRenderer.send('direct-silent-print', `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta charset="utf-8">
+              <style>
+                @page { size: 80mm auto; margin: 0; }
+                body {
+                  font-family: monospace, 'Arial', sans-serif;
+                  width: 72mm;
+                  margin: 0 auto;
+                  padding: 4px;
+                  font-size: 11px;
+                  font-weight: 700;
+                  color: #000;
+                }
+                .text-center { text-align: center; }
+                .flex { display: flex; }
+                .justify-between { justify-content: space-between; }
+                .items-center { align-items: center; }
+                table { width: 100%; border-collapse: collapse; }
+                th, td { padding: 3px 0; }
+                .border-b { border-bottom: 1px solid #000; }
+                .border-t { border-top: 1px solid #000; }
+                .border-b-2 { border-bottom: 2px solid #000; }
+                .border-t-2 { border-top: 2px solid #000; }
+                .border-dashed { border-style: dashed; }
+                .font-black { font-weight: 900; }
+                .font-bold { font-weight: 700; }
+                .uppercase { text-transform: uppercase; }
+                img { max-width: 180px; max-height: 80px; display: block; margin: 0 auto 4px auto; filter: grayscale(100%); }
+              </style>
+            </head>
+            <body>
+              ${receiptHtml}
+            </body>
+          </html>
+        `);
+        return;
+      } catch (err) {
+        console.warn('Electron IPC print failed, falling back to window.print():', err);
+      }
+    }
+
+    // Standard Browser Print Fallback
+    window.print();
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden print:shadow-none print:rounded-none">
@@ -56,7 +112,7 @@ export default function PosReceipt({ orderData, onClose }) {
         </div>
 
         {/* 🖨️ Thermal Ticket Area */}
-        <div className="p-4 bg-white text-black font-sans font-bold text-xs" id="thermal-receipt">
+        <div className="p-4 bg-white text-black font-mono font-bold text-xs" id="receipt-printable-area">
           
           {/* Header Store Info with Enlarged Prominent Logo */}
           <div className="text-center space-y-1 mb-2 border-b-2 border-black pb-2">
@@ -118,12 +174,12 @@ export default function PosReceipt({ orderData, onClose }) {
               {items.map((item, idx) => (
                 <tr key={idx} className="text-[10px] font-bold">
                   <td className="py-1 pr-1 font-black leading-tight">
-                    {item.product?.title || item.title || 'Produit'}
+                    {item.product?.title || item.product_title || item.title || 'Produit'}
                   </td>
-                  <td className="py-1 text-center font-black">{item.quantity}</td>
-                  <td className="py-1 text-right font-bold">{parseFloat(item.unit_price).toFixed(2)}</td>
+                  <td className="py-1 text-center font-black">{item.weight_label || item.quantity}</td>
+                  <td className="py-1 text-right font-bold">{parseFloat(item.unit_price || item.price_sell || 0).toFixed(2)}</td>
                   <td className="py-1 text-right font-black">
-                    {(item.quantity * parseFloat(item.unit_price)).toFixed(2)}
+                    {parseFloat(item.total_item_price || (item.quantity * parseFloat(item.unit_price || item.price_sell || 0))).toFixed(2)}
                   </td>
                 </tr>
               ))}
@@ -131,11 +187,24 @@ export default function PosReceipt({ orderData, onClose }) {
           </table>
 
           {/* Total Net */}
-          <div className="text-right text-xs mb-3 pt-1 border-t-2 border-black">
+          <div className="text-right text-xs mb-3 pt-1 border-t-2 border-black space-y-1">
             <div className="flex justify-between items-center text-sm font-black">
               <span>TOTAL NET:</span>
               <span className="text-base font-black">{parseFloat(order?.total_amount || 0).toFixed(2)} DH</span>
             </div>
+
+            {(order?.payment_method === 'CASH' || !order?.payment_method) && (parseFloat(order?.amount_received || orderData?.amount_received) > 0) && (
+              <div className="pt-1 border-t border-dashed border-black space-y-0.5 text-[11px]">
+                <div className="flex justify-between items-center font-bold">
+                  <span>ESPÈCES REÇUES:</span>
+                  <span className="font-black">{parseFloat(order?.amount_received || orderData?.amount_received || 0).toFixed(2)} DH</span>
+                </div>
+                <div className="flex justify-between items-center font-bold">
+                  <span>RENDU MONNAIE:</span>
+                  <span className="font-black">{parseFloat(order?.change_amount || orderData?.change_amount || 0).toFixed(2)} DH</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="text-center text-[9px] font-extrabold space-y-0.5 pt-2 border-t border-dashed border-black">
@@ -146,10 +215,10 @@ export default function PosReceipt({ orderData, onClose }) {
 
         {/* Buttons */}
         <div className="p-4 bg-gray-50 border-t border-gray-100 flex gap-3 print:hidden">
-          <button onClick={onClose} className="w-1/2 py-2.5 bg-gray-200 text-gray-800 font-bold rounded-xl text-xs cursor-pointer">
+          <button onClick={onClose} className="w-1/2 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-xl text-xs cursor-pointer transition">
             Fermer
           </button>
-          <button onClick={() => window.print()} className="w-1/2 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
+          <button onClick={handlePrintTicket} className="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-md">
             <Printer className="w-4 h-4" /> Imprimer
           </button>
         </div>
@@ -159,9 +228,24 @@ export default function PosReceipt({ orderData, onClose }) {
       <style>{`
         @media print {
           @page { size: 80mm auto; margin: 0mm; }
-          body * { visibility: hidden; }
-          #thermal-receipt, #thermal-receipt * { visibility: visible; }
-          #thermal-receipt { position: absolute; left: 0; top: 0; width: 70mm !important; margin: 0; padding: 2mm 3mm; font-family: 'Arial', sans-serif !important; font-weight: 800 !important; color: #000000 !important; }
+          body * { visibility: hidden !important; }
+          #receipt-printable-area, #receipt-printable-area *,
+          #thermal-receipt, #thermal-receipt * {
+            visibility: visible !important;
+          }
+          #receipt-printable-area, #thermal-receipt {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 72mm !important;
+            margin: 0 auto !important;
+            padding: 2mm 3mm !important;
+            font-family: monospace, 'Arial', sans-serif !important;
+            font-weight: 700 !important;
+            color: #000000 !important;
+            display: block !important;
+            background: #ffffff !important;
+          }
         }
       `}</style>
     </div>

@@ -15,7 +15,9 @@ import {
   CheckCircle2, 
   Filter,
   Sparkles,
-  Printer
+  Printer,
+  Upload,
+  Scale
 } from 'lucide-react';
 
 export default function ProductsManagement() {
@@ -33,6 +35,19 @@ export default function ProductsManagement() {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
+  // 1. Add Image states inside ProductsManagement.jsx Modal:
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
+
+  // 2. Add File Change Handler:
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
   // Sticker Print Modal State
   const [stickerProduct, setStickerProduct] = useState(null);
 
@@ -43,6 +58,7 @@ export default function ProductsManagement() {
     barcode: '',
     title: '',
     description: '',
+    unit_type: 'PIECE', // 'PIECE' or 'WEIGHT'
     price_buy: '',
     price_sell: '',
     stock_quantity: 0,
@@ -74,7 +90,7 @@ export default function ProductsManagement() {
     setLoading(true);
     try {
       const [resProducts, resCategories, resBrands] = await Promise.all([
-        axios.get('/shop/products?per_page=100'),
+        axios.get('/admin/products?per_page=100'),
         axios.get('/shop/categories'),
         axios.get('/shop/brands'),
       ]);
@@ -109,14 +125,17 @@ export default function ProductsManagement() {
   // Open Modal for Create or Edit
   const handleOpenModal = (product = null) => {
     setFeedback({ type: '', message: '' });
+    setImageFile(null);
     if (product) {
       setEditingProduct(product);
+      setImagePreview(product.image || '');
       setFormData({
         category_id: product.category_id || '',
         brand_id: product.brand_id || '',
         barcode: product.barcode || '',
         title: product.title || '',
         description: product.description || '',
+        unit_type: product.unit_type || 'PIECE',
         price_buy: product.price_buy || '',
         price_sell: product.price_sell || '',
         stock_quantity: product.stock_quantity ?? 0,
@@ -125,12 +144,14 @@ export default function ProductsManagement() {
       });
     } else {
       setEditingProduct(null);
+      setImagePreview('');
       setFormData({
         category_id: categories[0]?.id || '',
         brand_id: '',
         barcode: '',
         title: '',
         description: '',
+        unit_type: 'PIECE',
         price_buy: '',
         price_sell: '',
         stock_quantity: 0,
@@ -150,11 +171,52 @@ export default function ProductsManagement() {
     try {
       if (editingProduct) {
         // Update
-        await axios.put(`/admin/products/${editingProduct.id}`, formData);
+        if (imageFile) {
+          const dataToSend = new FormData();
+          Object.keys(formData).forEach((key) => {
+            if (formData[key] !== null && formData[key] !== undefined) {
+              if (key === 'is_active') {
+                dataToSend.append('is_active', formData.is_active ? '1' : '0');
+              } else {
+                dataToSend.append(key, formData[key]);
+              }
+            }
+          });
+          dataToSend.append('image_file', imageFile);
+          dataToSend.append('_method', 'PUT');
+          await axios.post(`/admin/products/${editingProduct.id}`, dataToSend, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        } else {
+          await axios.put(`/admin/products/${editingProduct.id}`, {
+            ...formData,
+            is_active: formData.is_active ? true : false,
+          });
+        }
         setFeedback({ type: 'success', message: 'Produit modifié avec succès!' });
       } else {
         // Create
-        await axios.post('/admin/products', formData);
+        if (imageFile) {
+          const dataToSend = new FormData();
+          Object.keys(formData).forEach((key) => {
+            if (formData[key] !== null && formData[key] !== undefined) {
+              if (key === 'is_active') {
+                dataToSend.append('is_active', formData.is_active ? '1' : '0');
+              } else {
+                dataToSend.append(key, formData[key]);
+              }
+            }
+          });
+          dataToSend.append('image_file', imageFile);
+          await axios.post('/admin/products', dataToSend, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        } else {
+          await axios.post('/admin/products', {
+            ...formData,
+            is_active: formData.is_active ? true : false,
+          });
+        }
         setFeedback({ type: 'success', message: 'Produit ajouté au catalogue avec succès!' });
       }
 
@@ -317,7 +379,23 @@ export default function ProductsManagement() {
                 ) : (
                   filteredProducts.map((product) => (
                     <tr key={product.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
-                      <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">{product.title}</td>
+                      <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-xl bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                            {product.image ? (
+                              <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
+                            ) : (
+                              <Package className="w-5 h-5 text-gray-400" />
+                            )}
+                          </div>
+                          <div>
+                            <span className="block">{product.title}</span>
+                            {product.description && (
+                              <p className="text-[11px] text-gray-400 font-normal truncate max-w-xs">{product.description}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
                       <td className="py-4 px-6 font-mono text-xs text-gray-500 dark:text-gray-400">{product.barcode}</td>
                       <td className="py-4 px-6">
                         <div className="flex flex-col gap-1 items-start">
@@ -332,13 +410,28 @@ export default function ProductsManagement() {
                         </div>
                       </td>
                       <td className="py-4 px-6 text-center">
-                        <span className={`font-bold px-2.5 py-1 rounded-lg text-xs ${
-                          product.stock_quantity <= product.min_stock_alert 
-                            ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50' 
-                            : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
-                        }`}>
-                          {product.stock_quantity} hba
-                        </span>
+                        <div className="flex flex-col items-center gap-1">
+                          <span className={`font-bold px-2.5 py-1 rounded-lg text-xs ${
+                            product.stock_quantity <= product.min_stock_alert 
+                              ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50' 
+                              : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
+                          }`}>
+                            Total: {product.stock_quantity}
+                          </span>
+                          {product.stores && product.stores.length > 0 && (
+                            <div className="flex flex-wrap gap-1 justify-center max-w-[170px] mt-0.5">
+                              {product.stores.map((st) => (
+                                <span 
+                                  key={st.id} 
+                                  className="text-[10px] font-mono px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 font-semibold"
+                                  title={`${st.name}: ${st.pivot?.quantity || 0}`}
+                                >
+                                  {st.code || st.name.split(' ')[0]}: <strong className="text-slate-900 dark:text-white">{parseFloat(st.pivot?.quantity || 0)}</strong>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 px-6 text-right text-gray-500 dark:text-gray-400">{parseFloat(product.price_buy || 0).toFixed(2)} DH</td>
                       <td className="py-4 px-6 text-right font-bold text-gray-900 dark:text-white">{parseFloat(product.price_sell || 0).toFixed(2)} DH</td>
@@ -543,6 +636,38 @@ export default function ProductsManagement() {
                   />
                 </div>
 
+                {/* Unité de Vente Toggle Choice */}
+                <div className="sm:col-span-2 space-y-2 pt-2 border-t border-gray-100 dark:border-slate-700">
+                  <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
+                    Type de Vente *
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, unit_type: 'PIECE' })}
+                      className={`py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-2 border transition cursor-pointer ${
+                        formData.unit_type === 'PIECE'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
+                          : 'bg-gray-50 dark:bg-slate-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Package className="w-4 h-4" /> Vente par Pièce (Unité)
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, unit_type: 'WEIGHT' })}
+                      className={`py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-2 border transition cursor-pointer ${
+                        formData.unit_type === 'WEIGHT'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
+                          : 'bg-gray-50 dark:bg-slate-900 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <Scale className="w-4 h-4" /> Vente au Poids (Kg / Gramme)
+                    </button>
+                  </div>
+                </div>
+
                 {/* Price Buy */}
                 <div>
                   <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
@@ -562,13 +687,13 @@ export default function ProductsManagement() {
                 {/* Price Sell */}
                 <div>
                   <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
-                    Prix de Vente (DH) *
+                    {formData.unit_type === 'WEIGHT' ? 'PRIX DE VENTE PAR 1 KG (DH) *' : 'PRIX DE VENTE UNITAIRE (DH) *'}
                   </label>
                   <input
                     type="number"
                     step="0.01"
                     required
-                    placeholder="220.00"
+                    placeholder={formData.unit_type === 'WEIGHT' ? 'Ex: 80.00 DH / Kg' : 'Ex: 150.00 DH'}
                     value={formData.price_sell}
                     onChange={(e) => setFormData({ ...formData, price_sell: e.target.value })}
                     className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 text-sm font-bold text-gray-900 dark:text-white"
@@ -589,6 +714,36 @@ export default function ProductsManagement() {
                   />
                 </div>
 
+              </div>
+
+              {/* IMAGE DU PRODUIT (Caisse, Magasinier & E-Commerce) */}
+              <div className="space-y-4 pt-2 border-t border-gray-100 dark:border-slate-700">
+                <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
+                  IMAGE DU PRODUIT (Caisse, Magasinier & E-Commerce)
+                </label>
+
+                <div className="flex items-center gap-4 bg-gray-50 dark:bg-slate-900 p-4 rounded-2xl border border-gray-200 dark:border-slate-700">
+                  
+                  {/* Preview Box */}
+                  <div className="w-16 h-16 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0">
+                    {imagePreview ? (
+                      <img src={imagePreview} alt="Preview" className="w-full h-full object-contain" />
+                    ) : (
+                      <Package className="w-6 h-6 text-gray-300 dark:text-gray-600" />
+                    )}
+                  </div>
+
+                  {/* File Uploader Input */}
+                  <div className="space-y-1.5 flex-1">
+                    <label className="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl inline-flex items-center gap-2 cursor-pointer transition shadow-sm">
+                      <Upload className="w-3.5 h-3.5" />
+                      Choisir une image
+                      <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
+                    </label>
+                    <p className="text-[11px] text-gray-400">JPG, PNG ou WEBP. Max 3 Mo.</p>
+                  </div>
+
+                </div>
               </div>
 
               {/* Real Visual Barcode Lines & Thermal Sticker Preview in Modal */}

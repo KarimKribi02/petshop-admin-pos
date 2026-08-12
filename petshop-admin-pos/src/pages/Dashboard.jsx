@@ -33,12 +33,41 @@ export default function Dashboard() {
   const [recentOrders, setRecentOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [stores, setStores] = useState([]);
+  const [selectedStore, setSelectedStore] = useState('ALL');
 
-  const fetchDashboardData = async () => {
+  // Fetch Stores List (Multi-Magasin)
+  const fetchStores = async () => {
+    try {
+      const res = await axios.get('/stores');
+      const data = res.data?.data || [];
+      if (Array.isArray(data) && data.length > 0) {
+        setStores(data);
+      } else {
+        setStores([
+          { id: 1, name: 'Store A (Gueliz)' },
+          { id: 2, name: 'Store B (Agdal)' },
+        ]);
+      }
+    } catch (err) {
+      console.error('Error fetching stores:', err);
+      setStores([
+        { id: 1, name: 'Store A (Gueliz)' },
+        { id: 2, name: 'Store B (Agdal)' },
+      ]);
+    }
+  };
+
+  const fetchDashboardData = async (storeId = selectedStore) => {
     setLoading(true);
     try {
+      const params = {};
+      if (storeId && storeId !== 'ALL') {
+        params.store_id = storeId;
+      }
+
       // 1. Fetch Stats from Backend
-      const res = await axios.get('/admin/dashboard/stats');
+      const res = await axios.get('/admin/dashboard/stats', { params });
       if (res.data?.data) {
         const d = res.data.data;
         const kpis = d.kpis || d.stats || {};
@@ -80,13 +109,13 @@ export default function Dashboard() {
 
         // Fetch recent sales for recent orders table if not provided
         if (d.recent_orders) {
-          setRecentOrders(d.recent_orders);
+          setRecentOrders(Array.isArray(d.recent_orders) ? d.recent_orders : []);
         } else {
           try {
-            const salesRes = await axios.get('/admin/sales/history');
-            if (salesRes.data?.data) {
-              setRecentOrders((salesRes.data.data || []).slice(0, 10));
-            }
+            const salesRes = await axios.get('/sales/history', { params });
+            const ordersData = salesRes.data?.data?.orders?.data || salesRes.data?.data?.orders || salesRes.data?.data || [];
+            const recentOrdersList = Array.isArray(ordersData) ? ordersData.slice(0, 10) : [];
+            setRecentOrders(recentOrdersList);
           } catch (salesErr) {
             console.error('Error fetching sales history for recent orders:', salesErr);
           }
@@ -100,8 +129,12 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    fetchDashboardData();
+    fetchStores();
   }, []);
+
+  useEffect(() => {
+    fetchDashboardData(selectedStore);
+  }, [selectedStore]);
 
   const filteredOrders = recentOrders.filter((order) => {
     const searchLower = searchTerm.toLowerCase();
@@ -112,19 +145,10 @@ export default function Dashboard() {
     );
   });
 
-  if (loading) {
-    return (
-      <div className="py-24 text-center text-slate-400 flex flex-col items-center gap-2">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-800" />
-        <span className="text-sm font-semibold">Chargement du tableau de bord...</span>
-      </div>
-    );
-  }
-
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8 bg-slate-50/50 dark:bg-slate-900 min-h-screen">
       
-      {/* 🔍 Top Bar: Header & Search */}
+      {/* 🔍 Top Bar: Header, Store Filter & Search */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -135,20 +159,38 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative w-full md:w-80">
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          {/* Multi-Store Dropdown Filter */}
+          <div className="flex items-center gap-2">
+            <label className="text-xs font-bold text-slate-500 uppercase whitespace-nowrap">Magasin:</label>
+            <select
+              value={selectedStore}
+              onChange={(e) => setSelectedStore(e.target.value)}
+              className="px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-800 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-700/20 cursor-pointer"
+            >
+              <option value="ALL">Tous les Magasins (Global)</option>
+              {stores.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Search Bar */}
+          <div className="relative flex-1 md:w-72">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <input
               type="text"
-              placeholder="Search orders, products..."
+              placeholder="Rechercher commandes, articles..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl text-xs font-medium text-slate-800 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition"
             />
           </div>
 
+          {/* Refresh Button */}
           <button
-            onClick={fetchDashboardData}
+            onClick={() => fetchDashboardData(selectedStore)}
+            disabled={loading}
             className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-gray-200 rounded-2xl transition shadow-sm cursor-pointer"
             title="Actualiser"
           >

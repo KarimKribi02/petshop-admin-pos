@@ -5,6 +5,7 @@ import axios from '../api/axios';
 import { 
   LayoutDashboard, 
   ShoppingCart, 
+  Globe,
   PackagePlus, 
   Package, 
   LogOut, 
@@ -17,6 +18,7 @@ import {
   HelpCircle,
   Settings as SettingsIcon,
   Store, 
+  Building2,
   Menu, 
   X 
 } from 'lucide-react';
@@ -67,6 +69,12 @@ export default function Layout() {
       show: isCaissier || isAdmin,
     },
     {
+      label: 'Commandes Web',
+      path: '/web-orders',
+      icon: Globe,
+      show: isCaissier || isAdmin,
+    },
+    {
       label: 'Entrée Stock',
       path: '/stock-entry',
       icon: PackagePlus,
@@ -100,6 +108,12 @@ export default function Layout() {
       label: 'Gestion Personnel',
       path: '/users',
       icon: UsersIcon,
+      show: isAdmin,
+    },
+    {
+      label: 'Gestion Magasins',
+      path: '/stores',
+      icon: Building2,
       show: isAdmin,
     },
     {

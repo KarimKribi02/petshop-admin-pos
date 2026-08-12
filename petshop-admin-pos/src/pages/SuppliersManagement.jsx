@@ -74,10 +74,10 @@ export default function SuppliersManagement() {
 
     try {
       if (editingSupplier) {
-        await axios.put(`/admin/suppliers/${editingSupplier.id}`, formData);
+        await axios.put(`/suppliers/${editingSupplier.id}`, formData);
         setFeedback({ type: 'success', message: 'Fournisseur mis à jour avec succès!' });
       } else {
-        await axios.post('/admin/suppliers', formData);
+        await axios.post('/suppliers', formData);
         setFeedback({ type: 'success', message: 'Nouveau fournisseur enregistré!' });
       }
 
@@ -96,7 +96,7 @@ export default function SuppliersManagement() {
   const handleDelete = async (supplier) => {
     if (!window.confirm(`Voulez-vous supprimer le fournisseur "${supplier.company_name}" ?`)) return;
     try {
-      await axios.delete(`/admin/suppliers/${supplier.id}`);
+      await axios.delete(`/suppliers/${supplier.id}`);
       fetchSuppliers();
     } catch (err) {
       alert(err.response?.data?.message || 'Erreur de suppression.');

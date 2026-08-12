@@ -10,11 +10,14 @@ import {
   Loader2, 
   CheckCircle2, 
   AlertTriangle, 
-  KeyRound 
+  KeyRound,
+  Store,
+  Building2
 } from 'lucide-react';
 
 export default function UsersManagement() {
   const [users, setUsers] = useState([]);
+  const [stores, setStores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -26,22 +29,27 @@ export default function UsersManagement() {
     email: '',
     password: '',
     role: 'CAISSIER',
+    store_id: '',
   });
 
-  const fetchUsers = async () => {
+  const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await axios.get('/admin/users');
-      setUsers(res.data?.data || res.data || []);
+      const [usersRes, storesRes] = await Promise.all([
+        axios.get('/admin/users'),
+        axios.get('/stores')
+      ]);
+      setUsers(usersRes.data?.data || usersRes.data || []);
+      setStores(storesRes.data?.data || []);
     } catch (err) {
-      console.error('Error fetching staff users:', err);
+      console.error('Error fetching staff users & stores:', err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchUsers();
+    fetchData();
   }, []);
 
   const handleOpenModal = (user = null) => {
@@ -53,6 +61,7 @@ export default function UsersManagement() {
         email: user.email || '',
         password: '', // Keep empty unless editing
         role: user.roles?.[0]?.name || user.role || 'CAISSIER',
+        store_id: user.store_id || '',
       });
     } else {
       setEditingUser(null);
@@ -61,6 +70,7 @@ export default function UsersManagement() {
         email: '',
         password: '',
         role: 'CAISSIER',
+        store_id: '',
       });
     }
     setIsModalOpen(true);
@@ -71,16 +81,21 @@ export default function UsersManagement() {
     setSubmitting(true);
     setFeedback({ type: '', message: '' });
 
+    const payload = {
+      ...formData,
+      store_id: formData.store_id ? formData.store_id : null,
+    };
+
     try {
       if (editingUser) {
-        await axios.put(`/admin/users/${editingUser.id}`, formData);
+        await axios.put(`/admin/users/${editingUser.id}`, payload);
         setFeedback({ type: 'success', message: 'Utilisateur mis à jour avec succès!' });
       } else {
-        await axios.post('/admin/users', formData);
+        await axios.post('/admin/users', payload);
         setFeedback({ type: 'success', message: 'Nouveau compte créé avec succès!' });
       }
 
-      fetchUsers();
+      fetchData();
       setTimeout(() => setIsModalOpen(false), 1200);
     } catch (err) {
       setFeedback({
@@ -96,56 +111,59 @@ export default function UsersManagement() {
     if (!window.confirm(`Voulez-vous supprimer le compte de ${user.name} ?`)) return;
     try {
       await axios.delete(`/admin/users/${user.id}`);
-      fetchUsers();
+      fetchData();
     } catch (err) {
       alert(err.response?.data?.message || 'Erreur de suppression.');
     }
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-8 max-w-7xl mx-auto space-y-6 bg-slate-50/50 dark:bg-slate-900 min-h-screen">
       
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-3 tracking-tight">
             <Users className="w-7 h-7 text-indigo-600 dark:text-indigo-400" />
-            Gestion du Personnel (Staff)
+            Gestion du Personnel (Staff Multi-Magasins)
           </h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Créez et gérez les accès des Caissiers et Magasiniers du magasin.</p>
+          <p className="text-slate-500 dark:text-gray-400 text-xs mt-1">
+            Créez et affectez les Caissiers et Magasiniers à leurs branches respectives (Store A / Store B).
+          </p>
         </div>
         <button
           onClick={() => handleOpenModal()}
-          className="flex items-center gap-2 px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-indigo-500/20 cursor-pointer"
+          className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl text-xs transition shadow-lg shadow-indigo-500/20 cursor-pointer"
         >
-          <UserPlus className="w-5 h-5" />
+          <UserPlus className="w-4 h-4" />
           Ajouter un Employé
         </button>
       </div>
 
       {/* Users Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
         {loading ? (
-          <div className="py-16 text-center text-gray-400 flex flex-col items-center gap-2">
+          <div className="py-16 text-center text-slate-400 flex flex-col items-center gap-2">
             <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-            <span className="text-sm">Chargement des comptes...</span>
+            <span className="text-xs font-bold">Chargement des comptes...</span>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
+              <thead className="bg-slate-50 dark:bg-slate-900 text-slate-400 text-xs font-bold uppercase tracking-wider">
                 <tr>
                   <th className="py-4 px-6">Employé</th>
                   <th className="py-4 px-6">Email</th>
+                  <th className="py-4 px-6">Magasin / Branche</th>
                   <th className="py-4 px-6 text-center">Rôle & Accès</th>
                   <th className="py-4 px-6 text-center">Date de Création</th>
                   <th className="py-4 px-6 text-center">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {users.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="py-12 text-center text-gray-400">
+                    <td colSpan="6" className="py-12 text-center text-slate-400 text-xs font-bold">
                       Aucun utilisateur trouvé.
                     </td>
                   </tr>
@@ -153,14 +171,26 @@ export default function UsersManagement() {
                   users.map((user) => {
                     const roleName = user.roles?.[0]?.name || user.role || 'CAISSIER';
                     return (
-                      <tr key={user.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
-                        <td className="py-4 px-6 font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-black">
+                      <tr key={user.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/50 transition">
+                        <td className="py-4 px-6 font-bold text-slate-900 dark:text-white flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-black text-xs">
                             {(user.name || 'U').charAt(0).toUpperCase()}
                           </div>
-                          {user.name}
+                          <span className="text-xs font-bold">{user.name}</span>
                         </td>
-                        <td className="py-4 px-6 text-gray-600 dark:text-gray-300 font-mono text-xs">{user.email}</td>
+                        <td className="py-4 px-6 text-slate-600 dark:text-slate-300 font-mono text-xs">{user.email}</td>
+                        <td className="py-4 px-6">
+                          {user.store ? (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] rounded-xl border border-emerald-100 dark:border-emerald-800">
+                              <Store className="w-3 h-3" />
+                              {user.store.name}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 text-xs font-semibold italic">
+                              Tous les Magasins (Global)
+                            </span>
+                          )}
+                        </td>
                         <td className="py-4 px-6 text-center">
                           <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase ${
                             roleName === 'ADMIN' 
@@ -173,21 +203,21 @@ export default function UsersManagement() {
                             {roleName}
                           </span>
                         </td>
-                        <td className="py-4 px-6 text-center text-xs text-gray-400 dark:text-gray-400 font-mono">
+                        <td className="py-4 px-6 text-center text-xs text-slate-400 font-mono">
                           {user.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR') : '-'}
                         </td>
                         <td className="py-4 px-6 text-center">
                           <div className="flex items-center justify-center gap-2">
                             <button
                               onClick={() => handleOpenModal(user)}
-                              className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer"
+                              className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
                               title="Modifier"
                             >
                               <Edit3 className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => handleDelete(user)}
-                              className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer"
+                              className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
                               title="Supprimer"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -207,13 +237,13 @@ export default function UsersManagement() {
       {/* Modal: Add / Edit Staff User */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-150 border border-gray-100 dark:border-slate-700">
+          <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-150 border border-slate-100 dark:border-slate-700">
             
-            <div className="p-6 bg-gray-900 text-white flex justify-between items-center">
-              <h3 className="text-lg font-bold">
+            <div className="p-6 bg-slate-900 text-white flex justify-between items-center">
+              <h3 className="text-base font-bold">
                 {editingUser ? 'Modifier l\'Employé' : 'Ajouter un Nouveau Compte'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-white cursor-pointer">
+              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -221,7 +251,7 @@ export default function UsersManagement() {
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               
               {feedback.message && (
-                <div className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 ${
+                <div className={`p-3 rounded-2xl text-xs font-medium flex items-center gap-2 ${
                   feedback.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'
                 }`}>
                   {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <AlertTriangle className="w-4 h-4 text-rose-600" />}
@@ -230,73 +260,91 @@ export default function UsersManagement() {
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">Nom Complet *</label>
+                <label className="block text-xs font-bold uppercase text-slate-600 dark:text-gray-300 mb-1">Nom Complet *</label>
                 <input
                   type="text"
                   required
                   placeholder="Ex: Karim Benali"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-gray-900 dark:text-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-900 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">Email *</label>
+                <label className="block text-xs font-bold uppercase text-slate-600 dark:text-gray-300 mb-1">Email *</label>
                 <input
                   type="email"
                   required
                   placeholder="caisse2@petshop.ma"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-sm font-mono text-gray-900 dark:text-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-mono text-slate-900 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
+                <label className="block text-xs font-bold uppercase text-slate-600 dark:text-gray-300 mb-1">
                   Rôle & Permissions *
                 </label>
                 <select
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-sm font-bold text-gray-800 dark:text-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-800 dark:text-white"
                 >
                   <option value="CAISSIER">CAISSIER (Accès POS Terminal)</option>
-                  <option value="MAGASINIER">MAGASINIER (Accès Stock Entry)</option>
+                  <option value="MAGASINIER">MAGASINIER (Accès Entrée Stock)</option>
                   <option value="ADMIN">ADMIN (Accès Total Admin)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
+                <label className="block text-xs font-bold uppercase text-slate-600 dark:text-gray-300 mb-1">
+                  Magasin Assigné (Branche)
+                </label>
+                <select
+                  value={formData.store_id}
+                  onChange={(e) => setFormData({ ...formData, store_id: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-800 dark:text-white"
+                >
+                  <option value="">Aucun / Tous les Magasins (Admin Global)</option>
+                  {stores.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-slate-600 dark:text-gray-300 mb-1">
                   {editingUser ? 'Nouveau Mot de passe (Laisser vide si inchangé)' : 'Mot de passe *'}
                 </label>
                 <div className="relative">
-                  <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
                   <input
                     type="password"
                     required={!editingUser}
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-sm text-gray-900 dark:text-white"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs text-slate-900 dark:text-white"
                   />
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-gray-100 dark:border-slate-700 flex justify-end gap-3">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-200 font-semibold rounded-xl text-xs hover:bg-gray-200 dark:hover:bg-slate-600 transition cursor-pointer"
+                  className="px-4 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-gray-200 font-bold rounded-2xl text-xs hover:bg-slate-200 dark:hover:bg-slate-600 transition cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl text-xs flex items-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-md"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enregistrer'}
                 </button>

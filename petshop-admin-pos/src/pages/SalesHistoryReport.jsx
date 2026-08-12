@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 import PosReceipt from '../components/PosReceipt';
 import { 
   ShoppingBag, 
@@ -15,6 +16,20 @@ import {
 } from 'lucide-react';
 
 export default function SalesHistoryReport() {
+  const { user: authUser } = useAuth();
+  const storedUser = JSON.parse(localStorage.getItem('user_data') || localStorage.getItem('user') || '{}');
+  const user = authUser || storedUser;
+
+  const userRoles = Array.isArray(user?.roles)
+    ? user.roles
+    : user?.role
+    ? [user.role]
+    : [];
+
+  const isAdmin = userRoles.some((r) => (typeof r === 'string' ? r : r?.name)?.toUpperCase() === 'ADMIN') ||
+    user?.role === 'ADMIN' ||
+    user?.roles?.some((r) => r?.name === 'ADMIN');
+
   const [orders, setOrders] = useState([]);
   const [caissiers, setCaissiers] = useState([]);
   const [selectedCaissier, setSelectedCaissier] = useState('');
@@ -28,18 +43,19 @@ export default function SalesHistoryReport() {
   // Single Order Print State
   const [selectedOrderForPrint, setSelectedOrderForPrint] = useState(null);
 
-  // 1. Fetch Caissiers list for filtering
+  // 1. Fetch Caissiers list for filtering (ONLY FOR ADMIN)
   useEffect(() => {
+    if (!isAdmin) return;
     const fetchStaff = async () => {
       try {
-        const res = await axios.get('/admin/users');
+        const res = await axios.get('/staff/list');
         setCaissiers(res.data?.data || res.data || []);
       } catch (err) {
         console.error('Error fetching staff list:', err);
       }
     };
     fetchStaff();
-  }, []);
+  }, [isAdmin]);
 
   // 2. Fetch Sales History based on Caissier & Date filters
   const fetchSalesData = async () => {
@@ -55,7 +71,7 @@ export default function SalesHistoryReport() {
         params.append('end_date', endDate);
       }
 
-      const res = await axios.get(`/admin/sales/history?${params.toString()}`);
+      const res = await axios.get(`/sales/history?${params.toString()}`);
       const data = res.data?.data || {};
       
       setOrders(data.orders?.data || data.orders || []);
@@ -135,28 +151,32 @@ export default function SalesHistoryReport() {
       </div>
 
       {/* 🔍 Filters Bar (Caissier & Date Range) */}
-      <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 grid grid-cols-1 md:grid-cols-3 gap-4 print:hidden">
+      <div className={`bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 grid grid-cols-1 ${
+        isAdmin ? 'md:grid-cols-3' : 'md:grid-cols-2'
+      } gap-4 print:hidden`}>
         
-        {/* Filter by Caissier */}
-        <div>
-          <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1.5 flex items-center gap-1">
-            <User className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Filter par Caissier
-          </label>
-          <select
-            value={selectedCaissier}
-            onChange={(e) => setSelectedCaissier(e.target.value)}
-            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-sm font-bold text-gray-800 dark:text-white"
-          >
-            <option value="">Tous les Caissiers (Global)</option>
-            {caissiers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({Array.isArray(c.roles) ? (c.roles[0]?.name || c.roles[0]) : (c.role || 'Staff')})
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* 👤 Filter by Caissier (ONLY VISIBLE FOR ADMIN) */}
+        {isAdmin && (
+          <div>
+            <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1.5 flex items-center gap-1">
+              <User className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Filter par Caissier
+            </label>
+            <select
+              value={selectedCaissier}
+              onChange={(e) => setSelectedCaissier(e.target.value)}
+              className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-sm font-bold text-gray-800 dark:text-white"
+            >
+              <option value="">Tous les Caissiers (Global)</option>
+              {caissiers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({Array.isArray(c.roles) ? (c.roles[0]?.name || c.roles[0]) : (c.role || 'Staff')})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
-        {/* Date Filter Presets */}
+        {/* 📅 Date Filter Presets */}
         <div>
           <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1.5 flex items-center gap-1">
             <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> Période d'Analyse
