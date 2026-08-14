@@ -39,6 +39,19 @@ export default function ProductsManagement() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
+  // Helper for image URLs (handles relative paths, storage symlink, full URLs)
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
+      return url;
+    }
+    const cleanUrl = url.startsWith('/') ? url : `/${url}`;
+    if (!cleanUrl.startsWith('/storage') && !cleanUrl.startsWith('/images')) {
+      return `http://localhost:8000/storage${cleanUrl}`;
+    }
+    return `http://localhost:8000${cleanUrl}`;
+  };
+
   // 2. Add File Change Handler:
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -382,11 +395,22 @@ export default function ProductsManagement() {
                       <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-xl bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
-                            {product.image ? (
-                              <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
-                            ) : (
-                              <Package className="w-5 h-5 text-gray-400" />
-                            )}
+                            {getImageUrl(product.image || product.image_url) ? (
+                              <img 
+                                src={getImageUrl(product.image || product.image_url)} 
+                                alt={product.title} 
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                  if (e.currentTarget.nextElementSibling) {
+                                    e.currentTarget.nextElementSibling.style.display = 'block';
+                                  }
+                                }}
+                              />
+                            ) : null}
+                            <Package 
+                              className={`w-5 h-5 text-gray-400 ${getImageUrl(product.image || product.image_url) ? 'hidden' : 'block'}`} 
+                            />
                           </div>
                           <div>
                             <span className="block">{product.title}</span>
@@ -726,11 +750,22 @@ export default function ProductsManagement() {
                   
                   {/* Preview Box */}
                   <div className="w-16 h-16 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {imagePreview ? (
-                      <img src={imagePreview} alt="Preview" className="w-full h-full object-contain" />
-                    ) : (
-                      <Package className="w-6 h-6 text-gray-300 dark:text-gray-600" />
-                    )}
+                    {getImageUrl(imagePreview) ? (
+                      <img 
+                        src={getImageUrl(imagePreview)} 
+                        alt="Preview" 
+                        className="w-full h-full object-contain"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          if (e.currentTarget.nextElementSibling) {
+                            e.currentTarget.nextElementSibling.style.display = 'block';
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <Package 
+                      className={`w-6 h-6 text-gray-300 dark:text-gray-600 ${getImageUrl(imagePreview) ? 'hidden' : 'block'}`} 
+                    />
                   </div>
 
                   {/* File Uploader Input */}

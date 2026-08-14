@@ -28,6 +28,19 @@ export default function MagasinierStockScan() {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
+  // Helper for image URLs
+  const getImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
+      return url;
+    }
+    const cleanUrl = url.startsWith('/') ? url : `/${url}`;
+    if (!cleanUrl.startsWith('/storage') && !cleanUrl.startsWith('/images')) {
+      return `http://localhost:8000/storage${cleanUrl}`;
+    }
+    return `http://localhost:8000${cleanUrl}`;
+  };
+
   // Fetch Suppliers List for Dropdown
   useEffect(() => {
     const fetchSuppliers = async () => {
@@ -199,11 +212,22 @@ export default function MagasinierStockScan() {
           <div className="p-6 space-y-6 bg-gray-50/50 dark:bg-slate-900/50">
             <div className="flex items-start gap-4">
               <div className="w-16 h-16 rounded-xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
-                {scannedProduct.image ? (
-                  <img src={scannedProduct.image} alt={scannedProduct.title} className="w-full h-full object-cover" />
-                ) : (
-                  <PackagePlus className="w-8 h-8 text-blue-400" />
-                )}
+                {getImageUrl(scannedProduct.image || scannedProduct.image_url) ? (
+                  <img 
+                    src={getImageUrl(scannedProduct.image || scannedProduct.image_url)} 
+                    alt={scannedProduct.title} 
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      if (e.currentTarget.nextElementSibling) {
+                        e.currentTarget.nextElementSibling.style.display = 'block';
+                      }
+                    }}
+                  />
+                ) : null}
+                <PackagePlus 
+                  className={`w-8 h-8 text-blue-400 ${getImageUrl(scannedProduct.image || scannedProduct.image_url) ? 'hidden' : 'block'}`} 
+                />
               </div>
               <div className="flex-1 min-w-0">
                 <span className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-100/60 dark:bg-blue-950/60 px-3 py-1 rounded-full">
