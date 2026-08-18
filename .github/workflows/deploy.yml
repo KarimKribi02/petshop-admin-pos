@@ -18,34 +18,34 @@ jobs:
           timeout: 60s
           command_timeout: 10m
           script: |
-            echo "=== 1. CHECKING DIRECTORY AND GIT STATUS ==="
-            cd /var/www/petshop/petshop-admin-pos || cd /var/www/petshop
-            pwd
-            
-            # Force clean git pull
+            echo "=== 1. SYNCING GIT REPO ==="
+            cd /var/www/petshop/petshop-admin-pos
             git fetch --all
             git reset --hard origin/main
             
-            echo "=== 2. VERIFYING LOCAL SOURCE CODE ON SERVER ==="
-            grep -rn "ProductImagePicker" src/ 2>/dev/null || grep -rn "ProductImagePicker" . 2>/dev/null || true
+            # Sync updated nested files to root build directory
+            if [ -d "petshop-admin-pos/src" ]; then
+              echo "=== SYNCING UPDATED SRC TO ROOT BUILD DIRECTORY ==="
+              mkdir -p src public components
+              cp -rf petshop-admin-pos/src/* src/
+              cp -rf petshop-admin-pos/public/* public/ 2>/dev/null || true
+              cp -rf petshop-admin-pos/index.html ./index.html 2>/dev/null || true
+              cp -rf petshop-admin-pos/package.json ./package.json 2>/dev/null || true
+              cp -rf petshop-admin-pos/vite.config.js ./vite.config.js 2>/dev/null || true
+            fi
             
-            echo "=== 3. CLEANING OLD DIST AND BUILDING FRESH PRODUCTION ASSETS ==="
+            echo "=== 2. VERIFYING SYNCED CODE ==="
+            grep -rn "ProductImagePicker" src/pages/ProductsManagement.jsx || true
+            
+            echo "=== 3. CLEANING DIST AND COMPILING PRODUCTION ASSETS ==="
             rm -rf dist/ node_modules/.vite
             npm install
             npm run build
             
-            echo "=== 4. INSPECTING GENERATED INDEX.HTML ==="
-            cat dist/index.html
-            ls -la dist/assets/
-            
-            # Permissions
+            # Set permissions
             chmod -R 755 dist/
             
-            echo "=== 5. RELOADING NGINX AND PM2 ==="
+            echo "=== 4. RELOADING NGINX ==="
             sudo systemctl reload nginx 2>/dev/null || sudo service nginx reload 2>/dev/null || true
-            if command -v pm2 &> /dev/null; then
-              pm2 restart all 2>/dev/null || true
-            fi
             
-            echo "=== 6. CHECKING CLOUDFLARE / CDN CACHE STATUS OF DOMAIN ==="
-            curl -ILs https://admin.animalmarketonly.com | grep -E -i "server|cf-cache-status|cache-control|etag|last-modified|content-length" || true
+            echo "=== DEPLOYMENT COMPLETED SUCCESSFULLY ==="
