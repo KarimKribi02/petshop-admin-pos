@@ -21,16 +21,11 @@ jobs:
             cd /var/www/petshop/petshop-admin-pos
             git pull origin main
             
-            # Navigate to the actual app directory if nested
-            if [ -d "petshop-admin-pos" ]; then
-              cd petshop-admin-pos
-            fi
-            
             npm install
             npm run build
             
-            # Sync dist folder to parent in case Nginx points to parent /dist
-            if [ -d "dist" ]; then
-              mkdir -p ../dist 2>/dev/null || true
-              cp -rf dist/* ../dist/ 2>/dev/null || true
-            fi
+            # Set readable permissions for web server (Nginx/Apache)
+            chmod -R 755 dist/ 2>/dev/null || true
+            
+            # Reload Nginx web server
+            sudo systemctl reload nginx 2>/dev/null || sudo service nginx reload 2>/dev/null || true
