@@ -15,6 +15,8 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT }}
+          timeout: 60s
+          command_timeout: 10m
           script: |
             cd /var/www/petshop/petshop-admin-pos
             git pull origin main
