@@ -24,8 +24,22 @@ jobs:
             npm install
             npm run build
             
-            # Set readable permissions for web server (Nginx/Apache)
+            # Sync dist to subfolder in case Nginx points to subfolder
+            if [ -d "petshop-admin-pos" ]; then
+              mkdir -p petshop-admin-pos/dist 2>/dev/null || true
+              cp -rf dist/* petshop-admin-pos/dist/ 2>/dev/null || true
+            fi
+            
+            # Set readable permissions for web server
             chmod -R 755 dist/ 2>/dev/null || true
             
-            # Reload Nginx web server
+            # Restart PM2 processes if frontend/preview is managed by PM2
+            if command -v pm2 &> /dev/null; then
+              pm2 restart all 2>/dev/null || true
+            fi
+            
+            # Reload Nginx
             sudo systemctl reload nginx 2>/dev/null || sudo service nginx reload 2>/dev/null || true
+            
+            echo "=== NGINX SITES ROOT CONFIGURATION ==="
+            grep -rn "root " /etc/nginx/sites-enabled/ 2>/dev/null || true
