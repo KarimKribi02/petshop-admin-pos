@@ -61,7 +61,11 @@ export default function PosTerminal() {
     try {
       const [prodRes, catRes] = await Promise.all([
         axios.get('/pos/products').catch(() => axios.get('/admin/products')),
-        axios.get('/shop/categories')
+        axios.get('/pos/categories')
+          .catch(() => axios.get('/categories'))
+          .catch(() => axios.get('/shop/categories'))
+          .catch(() => axios.get('/admin/categories'))
+          .catch(() => ({ data: [] }))
       ]);
       setProducts(prodRes.data?.data?.data || prodRes.data?.data || []);
       setCategories(catRes.data?.data || catRes.data || []);

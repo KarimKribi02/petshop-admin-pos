@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from '../api/axios';
-import { 
+import {
+  ChevronDown, 
   FileText, 
   Plus, 
   Search, 
@@ -404,48 +405,66 @@ export default function BlogManagement() {
               </div>
 
               {/* Section 4 & 5: Classification & Publication */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-8">
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-gray-500 dark:text-gray-300 mb-1">CATÉGORIE</label>
-                  <select
-                    value={formData.category_name}
-                    onChange={(e) => setFormData({ ...formData, category_name: e.target.value })}
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-bold text-gray-800 dark:text-white"
-                  >
-                    <option value="CONSEILS CHATS">CONSEILS CHATS</option>
-                    <option value="CONSEILS CHIENS">CONSEILS CHIENS</option>
-                    <option value="NUTRITION">NUTRITION</option>
-                    <option value="AQUARIOPHILIE">AQUARIOPHILIE</option>
-                    <option value="CONSEILS OISEAUX">CONSEILS OISEAUX</option>
-                  </select>
+                  <label className="block text-[11px] font-black uppercase text-gray-500 dark:text-gray-300 mb-1.5">
+                    CATÉGORIE
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.category_name}
+                      onChange={(e) => setFormData({ ...formData, category_name: e.target.value })}
+                      className="w-full appearance-none pl-4 pr-10 py-3 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-bold text-gray-800 dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-700 shadow-2xs transition"
+                    >
+                      <option value="NUTRITION">NUTRITION</option>
+                      <option value="SANTÉ">SANTÉ</option>
+                      <option value="COMPORTEMENT">COMPORTEMENT</option>
+                      <option value="ÉDUCATION">ÉDUCATION</option>
+                      <option value="BIEN-ÊTRE">BIEN-ÊTRE</option>
+                      <option value="CONSEILS CHATS">CONSEILS CHATS</option>
+                      <option value="CONSEILS CHIENS">CONSEILS CHIENS</option>
+                      <option value="AQUARIOPHILIE">AQUARIOPHILIE</option>
+                      <option value="CONSEILS OISEAUX">CONSEILS OISEAUX</option>
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400">
+                      <ChevronDown className="w-4 h-4" />
+                    </div>
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-black uppercase text-gray-500 dark:text-gray-300 mb-1">ÉTAT DE L'ARTICLE</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-bold text-gray-800 dark:text-white"
-                  >
-                    <option value="PUBLISHED">PUBLIÉ</option>
-                    <option value="DRAFT">BROUILLON</option>
-                  </select>
+                  <label className="block text-[11px] font-black uppercase text-gray-500 dark:text-gray-300 mb-1.5">
+                    ÉTAT DE L'ARTICLE
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.status}
+                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                      className="w-full appearance-none pl-4 pr-10 py-3 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-xs font-bold text-gray-800 dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-700 shadow-2xs transition"
+                    >
+                      <option value="PUBLISHED">PUBLIÉ</option>
+                      <option value="DRAFT">BROUILLON</option>
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400">
+                      <ChevronDown className="w-4 h-4" />
+                    </div>
+                  </div>
                 </div>
               </div>
 
               {/* Actions */}
-              <div className="pt-4 border-t border-gray-100 dark:border-slate-700 flex justify-end gap-3 sticky bottom-0 bg-white dark:bg-slate-800 py-2">
+              <div className="pt-4 border-t border-gray-100 dark:border-slate-700 flex justify-end gap-3 sticky bottom-0 bg-white dark:bg-slate-800 py-3 mt-4">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-6 py-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 font-bold rounded-xl text-xs uppercase cursor-pointer"
+                  className="px-6 py-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 font-bold rounded-xl text-xs uppercase cursor-pointer transition"
                 >
                   ANNULER
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl text-xs flex items-center gap-2 uppercase cursor-pointer disabled:opacity-50"
+                  className="px-6 py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl text-xs flex items-center gap-2 uppercase cursor-pointer disabled:opacity-50 transition shadow-md"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Rocket className="w-4 h-4" /> PUBLIER MAINTENANT</>}
                 </button>

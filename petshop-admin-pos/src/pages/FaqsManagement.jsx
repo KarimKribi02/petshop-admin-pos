@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import axios from '../api/axios';
 import { 
   HelpCircle, 
@@ -34,7 +34,7 @@ export default function FaqsManagement() {
   const fetchFaqs = async () => {
     setLoading(true);
     try {
-      const res = await axios.get('/shop/faqs');
+      const res = await axios.get('/admin/faqs');
       setFaqs(res.data?.data || res.data || []);
     } catch (err) {
       console.error('Error fetching FAQs:', err);

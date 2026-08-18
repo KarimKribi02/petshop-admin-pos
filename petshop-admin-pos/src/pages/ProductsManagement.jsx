@@ -104,8 +104,8 @@ export default function ProductsManagement() {
     try {
       const [resProducts, resCategories, resBrands] = await Promise.all([
         axios.get('/admin/products?per_page=100'),
-        axios.get('/shop/categories'),
-        axios.get('/shop/brands'),
+        axios.get('/admin/categories'),
+        axios.get('/admin/brands'),
       ]);
       
       const prodList = resProducts.data?.data?.data || resProducts.data?.data || resProducts.data || [];

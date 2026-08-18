@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from '../api/axios';
-import { 
+import {
+  ChevronDown, 
   Globe, 
   Search, 
   CheckCircle, 
@@ -287,6 +288,12 @@ export default function WebOrdersManagement() {
   const handleUpdateStatus = async (orderId, newStatus) => {
     setActionLoadingId(orderId);
     setFeedback({ type: '', message: '' });
+
+    // Optimistic UI update
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+    );
+
     try {
       let res;
       try {
@@ -296,11 +303,18 @@ export default function WebOrdersManagement() {
       }
 
       if (res.data?.status === 'success') {
+        const labels = {
+          PENDING: 'En Attente',
+          PROCESSING: 'En Préparation',
+          DELIVERED: 'En Livraison / Prête',
+          COMPLETED: 'Livrée & Payée',
+          CANCELLED: 'Annulée'
+        };
         setFeedback({ 
           type: 'success', 
-          message: `Commande #${orderId} marquée comme ${newStatus === 'COMPLETED' ? 'Livrée & Payée' : 'Annulée'}.` 
+          message: `Statut de la commande #${orderId} mis à jour : ${labels[newStatus] || newStatus}.` 
         });
-        fetchWebOrders(); // Refresh table & badge
+        fetchWebOrders();
         if (selectedOrder?.id === orderId) {
           setSelectedOrder({ ...selectedOrder, status: newStatus });
         }
@@ -311,6 +325,7 @@ export default function WebOrdersManagement() {
         type: 'error', 
         message: err.response?.data?.message || 'Erreur lors de la mise à jour du statut.' 
       });
+      fetchWebOrders();
     } finally {
       setActionLoadingId(null);
     }
@@ -481,20 +496,39 @@ export default function WebOrdersManagement() {
                       {parseFloat(order.total_amount || 0).toFixed(2)} DH
                     </td>
 
-                    {/* Status Badge */}
+                    {/* Status Select Dropdown */}
                     <td className="py-4 px-6">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${
-                        order.status === 'COMPLETED'
-                          ? 'bg-emerald-50 text-emerald-800'
-                          : order.status === 'CANCELLED'
-                          ? 'bg-rose-50 text-rose-700'
-                          : 'bg-amber-50 text-amber-800'
-                      }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${
-                          order.status === 'COMPLETED' ? 'bg-emerald-600' : order.status === 'CANCELLED' ? 'bg-rose-600' : 'bg-amber-600'
-                        }`}></span>
-                        {order.status === 'COMPLETED' ? 'Livrée & Payée' : order.status === 'CANCELLED' ? 'Annulée' : 'En Attente'}
-                      </span>
+                      <div className="relative inline-block">
+                        <select
+                          value={order.status || 'PENDING'}
+                          disabled={actionLoadingId === order.id}
+                          onChange={(e) => handleUpdateStatus(order.id, e.target.value)}
+                          className={`appearance-none pl-3 pr-8 py-1.5 rounded-xl text-xs font-black border transition cursor-pointer focus:outline-none focus:ring-2 disabled:opacity-50 ${
+                            order.status === 'COMPLETED'
+                              ? 'bg-emerald-50 text-emerald-900 border-emerald-300 focus:ring-emerald-500/20'
+                              : order.status === 'DELIVERED'
+                              ? 'bg-blue-50 text-blue-900 border-blue-300 focus:ring-blue-500/20'
+                              : order.status === 'PROCESSING'
+                              ? 'bg-purple-50 text-purple-900 border-purple-300 focus:ring-purple-500/20'
+                              : order.status === 'CANCELLED'
+                              ? 'bg-rose-50 text-rose-900 border-rose-300 focus:ring-rose-500/20'
+                              : 'bg-amber-50 text-amber-900 border-amber-300 focus:ring-amber-500/20'
+                          }`}
+                        >
+                          <option value="PENDING">⏳ En Attente</option>
+                          <option value="PROCESSING">⚙️ En Préparation</option>
+                          <option value="DELIVERED">
+                            {order.delivery_type === 'PICKUP_STORE' ? '🏪 Prête au Retrait' : '🚚 En Livraison'}
+                          </option>
+                          <option value="COMPLETED">
+                            {order.delivery_type === 'PICKUP_STORE' ? '✅ Retirée (Payée)' : '✅ Livrée (Payée)'}
+                          </option>
+                          <option value="CANCELLED">❌ Annulée</option>
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2 text-slate-500">
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </div>
+                      </div>
                     </td>
 
                     {/* Date */}

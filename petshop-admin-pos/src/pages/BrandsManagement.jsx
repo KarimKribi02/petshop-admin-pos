@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import axios from '../api/axios';
 import { 
   Award,
@@ -44,7 +44,7 @@ export default function BrandsManagement() {
   const fetchBrands = async () => {
     setLoading(true);
     try {
-      const res = await axios.get('/shop/brands');
+      const res = await axios.get('/admin/brands');
       setBrands(res.data?.data || res.data || []);
     } catch (err) {
       console.error('Error fetching brands:', err);
