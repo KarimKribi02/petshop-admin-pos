@@ -18,38 +18,34 @@ jobs:
           timeout: 60s
           command_timeout: 10m
           script: |
-            echo "=== 1. NGINX CONFIG FOR admin.animalmarketonly.com ==="
-            cat /etc/nginx/sites-available/* 2>/dev/null | grep -A 25 "server_name admin.animalmarketonly.com;" || true
+            echo "=== 1. CHECKING DIRECTORY AND GIT STATUS ==="
+            cd /var/www/petshop/petshop-admin-pos || cd /var/www/petshop
+            pwd
             
-            echo "=== 2. BUILDING FRONTEND ==="
-            cd /var/www/petshop/petshop-admin-pos || cd /var/www/petshop-admin-pos || cd /var/www/petshop
-            git pull origin main
+            # Force clean git pull
+            git fetch --all
+            git reset --hard origin/main
             
+            echo "=== 2. VERIFYING LOCAL SOURCE CODE ON SERVER ==="
+            grep -rn "ProductImagePicker" src/ 2>/dev/null || grep -rn "ProductImagePicker" . 2>/dev/null || true
+            
+            echo "=== 3. CLEANING OLD DIST AND BUILDING FRESH PRODUCTION ASSETS ==="
+            rm -rf dist/ node_modules/.vite
             npm install
             npm run build
             
-            # Extract root directory from Nginx config dynamically if possible
-            NGINX_ROOT=$(grep -A 15 "server_name admin.animalmarketonly.com;" /etc/nginx/sites-available/* 2>/dev/null | grep "root " | head -n 1 | awk '{print $2}' | tr -d ';')
-            echo "Detected Nginx root: $NGINX_ROOT"
+            echo "=== 4. INSPECTING GENERATED INDEX.HTML ==="
+            cat dist/index.html
+            ls -la dist/assets/
             
-            if [ -n "$NGINX_ROOT" ] && [ -d "$NGINX_ROOT" ]; then
-              echo "Deploying dist to detected Nginx root: $NGINX_ROOT"
-              cp -rf dist/* "$NGINX_ROOT/" 2>/dev/null || true
-              chmod -R 755 "$NGINX_ROOT" 2>/dev/null || true
-            fi
+            # Permissions
+            chmod -R 755 dist/
             
-            # Also sync to local dist and subfolder
-            if [ -d "petshop-admin-pos" ]; then
-              mkdir -p petshop-admin-pos/dist 2>/dev/null || true
-              cp -rf dist/* petshop-admin-pos/dist/ 2>/dev/null || true
-            fi
-            
-            # Set readable permissions
-            chmod -R 755 dist/ 2>/dev/null || true
-            
-            # Reload Nginx
+            echo "=== 5. RELOADING NGINX AND PM2 ==="
             sudo systemctl reload nginx 2>/dev/null || sudo service nginx reload 2>/dev/null || true
-            
             if command -v pm2 &> /dev/null; then
               pm2 restart all 2>/dev/null || true
             fi
+            
+            echo "=== 6. CHECKING CLOUDFLARE / CDN CACHE STATUS OF DOMAIN ==="
+            curl -ILs https://admin.animalmarketonly.com | grep -E -i "server|cf-cache-status|cache-control|etag|last-modified|content-length" || true
