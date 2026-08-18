@@ -18,28 +18,52 @@ jobs:
           timeout: 60s
           command_timeout: 10m
           script: |
-            cd /var/www/petshop/petshop-admin-pos
+            echo "=== 1. BUILDING LATEST FRONTEND ==="
+            cd /var/www/petshop/petshop-admin-pos || cd /var/www/petshop-admin-pos || cd /var/www/petshop
             git pull origin main
             
             npm install
             npm run build
             
-            # Sync dist to subfolder in case Nginx points to subfolder
+            echo "=== 2. DETECTING WEB SERVER CONFIGURATION FOR admin.animalmarketonly.com ==="
+            grep -rn "admin.animalmarketonly" /etc/nginx/ /etc/apache2/ /www/server/ /etc/caddy/ /etc/httpd/ 2>/dev/null || true
+            
+            echo "=== 3. SYNCING DIST TO ALL DETECTED WEBROOTS ==="
+            # Sync to local subfolder
             if [ -d "petshop-admin-pos" ]; then
               mkdir -p petshop-admin-pos/dist 2>/dev/null || true
               cp -rf dist/* petshop-admin-pos/dist/ 2>/dev/null || true
             fi
             
-            # Set readable permissions for web server
+            # Sync to known web panels & standard directories
+            for target_dir in \
+              "/www/wwwroot/admin.animalmarketonly.com" \
+              "/www/wwwroot/admin.animalmarketonly.com/dist" \
+              "/www/wwwroot/admin.animalmarketonly.com/public_html" \
+              "/var/www/admin.animalmarketonly.com" \
+              "/var/www/admin.animalmarketonly.com/dist" \
+              "/var/www/admin.animalmarketonly.com/public" \
+              "/var/www/html" \
+              "/var/www/petshop/dist" \
+              "/var/www/petshop-admin/dist"; do
+              if [ -d "$target_dir" ]; then
+                echo "Deploying to: $target_dir"
+                cp -rf dist/* "$target_dir/" 2>/dev/null || true
+                chmod -R 755 "$target_dir" 2>/dev/null || true
+              fi
+            done
+            
+            # Set permissions
             chmod -R 755 dist/ 2>/dev/null || true
             
-            # Restart PM2 processes if frontend/preview is managed by PM2
+            echo "=== 4. RESTARTING SERVICES ==="
             if command -v pm2 &> /dev/null; then
               pm2 restart all 2>/dev/null || true
             fi
             
-            # Reload Nginx
             sudo systemctl reload nginx 2>/dev/null || sudo service nginx reload 2>/dev/null || true
+            sudo systemctl reload apache2 2>/dev/null || sudo service apache2 reload 2>/dev/null || true
+            sudo systemctl reload httpd 2>/dev/null || sudo service httpd reload 2>/dev/null || true
             
-            echo "=== NGINX SITES ROOT CONFIGURATION ==="
-            grep -rn "root " /etc/nginx/sites-enabled/ 2>/dev/null || true
+            echo "=== 5. CHECKING RECENT INDEX.HTML FILES ON SERVER ==="
+            find /var/www /www/wwwroot /home /usr/share/nginx -name "index.html" 2>/dev/null | xargs ls -lth 2>/dev/null | head -n 10 || true
