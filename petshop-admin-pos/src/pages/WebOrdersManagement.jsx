@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
 import {
   ChevronDown, 
   Globe, 
@@ -73,11 +73,7 @@ export default function WebOrdersManagement() {
     const storeName = order.store?.name || storeSettings?.store_name || 'PETSHOP BOUTIQUE';
     const storePhone = order.store?.phone || storeSettings?.phone_number || '+212 6 00 00 00 00';
     const storeAddress = order.store?.address || storeSettings?.address || 'Marrakech, Maroc';
-    const logoUrl = storeSettings?.logo_url ? (
-      storeSettings.logo_url.startsWith('http://') || storeSettings.logo_url.startsWith('https://') || storeSettings.logo_url.startsWith('blob:')
-        ? storeSettings.logo_url
-        : `http://localhost:8000${storeSettings.logo_url.startsWith('/') ? '' : '/'}${storeSettings.logo_url}`
-    ) : '';
+    const logoUrl = storeSettings?.logo_url ? getImageUrl(storeSettings.logo_url) : '';
 
     const dateStr = new Date(order?.created_at || Date.now()).toLocaleString('fr-FR', {
       dateStyle: 'short',
@@ -119,7 +115,6 @@ export default function WebOrdersManagement() {
               padding: 4px;
               font-size: 11px;
               font-weight: 700;
-              color: #000;
               background: #fff;
             }
             .text-center { text-align: center; }

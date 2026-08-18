@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
 import PosReceipt from '../components/PosReceipt';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { useAuth } from '../context/AuthContext';
+import CameraBarcodeScannerModal from '../components/CameraBarcodeScannerModal';
 import { 
   Search, 
   Plus, 
@@ -18,7 +19,8 @@ import {
   Scale, 
   Grid,
   AlertCircle,
-  Store
+  Store,
+  Camera
 } from 'lucide-react';
 
 export default function PosTerminal() {
@@ -27,6 +29,7 @@ export default function PosTerminal() {
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
   
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState('CASH'); // 'CASH' or 'TPE'
@@ -46,15 +49,6 @@ export default function PosTerminal() {
   // Weight Modal State (pour Vente au Kilo)
   const [weightProduct, setWeightProduct] = useState(null);
   const [enteredGrams, setEnteredGrams] = useState('');
-
-  // Helper for image URLs
-  const getImageUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
-      return url;
-    }
-    return `http://localhost:8000${url.startsWith('/') ? '' : '/'}${url}`;
-  };
 
   // Fetch Products & Categories
   const fetchPosData = async () => {
@@ -384,18 +378,29 @@ export default function PosTerminal() {
               </div>
             )}
 
-            {/* Search Input */}
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-              <input
-                type="text"
-                autoFocus
-                placeholder="Search menu items or scan barcode..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200/80 rounded-2xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:bg-white transition"
-              />
+            {/* Search Input & Mobile Camera Scanner Button */}
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="Search menu items or scan barcode..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyDown={handleSearchKeyDown}
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200/80 rounded-2xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:bg-white transition"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCameraScannerOpen(true)}
+                className="px-4 py-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition shrink-0 cursor-pointer"
+                title="Scanner un code-barres avec la caméra"
+              >
+                <Camera className="w-4 h-4 text-emerald-300" />
+                <span>Scanner avec la caméra</span>
+              </button>
             </div>
 
             {/* Category Filter Pills */}
@@ -762,6 +767,15 @@ export default function PosTerminal() {
           </div>
         </div>
       )}
+
+      {/* Smartphone Camera Barcode Scanner Modal */}
+      <CameraBarcodeScannerModal
+        isOpen={isCameraScannerOpen}
+        onClose={() => setIsCameraScannerOpen(false)}
+        onScan={handleBarcodeScanned}
+        title="POS - Scanner un produit"
+        continuous={true}
+      />
 
     </div>
   );

@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import api from '../api/axios';
-import { Package, Search, AlertTriangle, Loader2 } from 'lucide-react';
+import CameraBarcodeScannerModal from '../components/CameraBarcodeScannerModal';
+import { Package, Search, AlertTriangle, Loader2, Camera } from 'lucide-react';
 
 export default function ProductsList() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -53,15 +55,26 @@ export default function ProductsList() {
       </div>
 
       <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm space-y-4">
-        <div className="relative max-w-md">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Rechercher par nom ou code-barres..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-          />
+        <div className="flex flex-col sm:flex-row gap-3 max-w-xl">
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <input
+              type="text"
+              placeholder="Rechercher par nom ou code-barres..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-12 pr-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsCameraScannerOpen(true)}
+            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition shrink-0 cursor-pointer"
+            title="Scanner un code-barres avec la caméra"
+          >
+            <Camera className="w-4 h-4 text-indigo-200" />
+            <span>Scanner</span>
+          </button>
         </div>
 
         {loading ? (
@@ -138,6 +151,18 @@ export default function ProductsList() {
           </div>
         )}
       </div>
+
+      {/* Smartphone Camera Barcode Scanner Modal */}
+      <CameraBarcodeScannerModal
+        isOpen={isCameraScannerOpen}
+        onClose={() => setIsCameraScannerOpen(false)}
+        onScan={(code) => {
+          setSearchTerm(code);
+        }}
+        title="Rechercher par code-barres"
+        continuous={false}
+      />
+
     </div>
   );
 }

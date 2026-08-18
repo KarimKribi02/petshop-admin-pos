@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import BarcodeSticker from '../components/BarcodeSticker';
+import CameraBarcodeScannerModal from '../components/CameraBarcodeScannerModal';
 import { 
   Package, 
   Plus, 
@@ -17,7 +18,8 @@ import {
   Sparkles,
   Printer,
   Upload,
-  Scale
+  Scale,
+  Camera
 } from 'lucide-react';
 
 export default function ProductsManagement() {
@@ -32,25 +34,13 @@ export default function ProductsManagement() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
   // 1. Add Image states inside ProductsManagement.jsx Modal:
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
-
-  // Helper for image URLs (handles relative paths, storage symlink, full URLs)
-  const getImageUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
-      return url;
-    }
-    const cleanUrl = url.startsWith('/') ? url : `/${url}`;
-    if (!cleanUrl.startsWith('/storage') && !cleanUrl.startsWith('/images')) {
-      return `http://localhost:8000/storage${cleanUrl}`;
-    }
-    return `http://localhost:8000${cleanUrl}`;
-  };
 
   // 2. Add File Change Handler:
   const handleImageChange = (e) => {
@@ -558,22 +548,33 @@ export default function ProductsManagement() {
                     <input
                       type="text"
                       required
-                      placeholder="Scannez b douchette matériel OU cliki 3la Générer..."
+                      placeholder="Scannez ou saisissez le code-barres..."
                       value={formData.barcode}
                       onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                      className="w-full pl-11 pr-28 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 font-mono text-sm font-bold text-gray-900 dark:text-white"
+                      className="w-full pl-11 pr-52 py-3 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 font-mono text-sm font-bold text-gray-900 dark:text-white"
                     />
                     
-                    <button
-                      type="button"
-                      onClick={generateBarcode}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-purple-100 hover:bg-purple-200 dark:bg-purple-900/40 dark:hover:bg-purple-900/70 text-purple-800 dark:text-purple-300 text-xs font-bold rounded-lg transition"
-                    >
-                      Générer ⚡
-                    </button>
+                    <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsCameraScannerOpen(true)}
+                        className="px-2.5 py-1.5 bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-lg transition flex items-center gap-1 cursor-pointer"
+                        title="Scanner avec la caméra du smartphone"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Scanner</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={generateBarcode}
+                        className="px-2.5 py-1.5 bg-purple-100 hover:bg-purple-200 dark:bg-purple-900/40 dark:hover:bg-purple-900/70 text-purple-800 dark:text-purple-300 text-xs font-bold rounded-lg transition cursor-pointer"
+                      >
+                        Générer ⚡
+                      </button>
+                    </div>
                   </div>
                   <p className="text-[11px] text-gray-400 dark:text-gray-400 mt-1">
-                    Si le produit a un code-barres, scannez-le. Sinon, cliquez sur "Générer".
+                    Scannez avec la douchette, la caméra du smartphone, ou cliquez sur "Générer".
                   </p>
                 </div>
 
@@ -853,6 +854,17 @@ export default function ProductsManagement() {
           </div>
         </div>
       )}
+
+      {/* Smartphone Camera Barcode Scanner Modal */}
+      <CameraBarcodeScannerModal
+        isOpen={isCameraScannerOpen}
+        onClose={() => setIsCameraScannerOpen(false)}
+        onScan={(scannedCode) => {
+          setFormData((prev) => ({ ...prev, barcode: scannedCode }));
+        }}
+        title="Scanner le code-barres du produit"
+        continuous={false}
+      />
 
     </div>
   );

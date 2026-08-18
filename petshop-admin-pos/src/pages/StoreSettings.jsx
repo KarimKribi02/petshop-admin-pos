@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
 import { 
   Settings, 
   Store, 
@@ -34,13 +34,7 @@ export default function StoreSettings() {
   const [logoPreview, setLogoPreview] = useState('');
 
   // Helper function to resolve absolute logo URL for relative backend paths
-  const getLogoUrl = (url) => {
-    if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
-      return url;
-    }
-    return `http://localhost:8000${url.startsWith('/') ? '' : '/'}${url}`;
-  };
+  const getLogoUrl = (url) => getImageUrl(url) || '';
 
   // 1. Fetch Store Settings
   const fetchSettings = async () => {

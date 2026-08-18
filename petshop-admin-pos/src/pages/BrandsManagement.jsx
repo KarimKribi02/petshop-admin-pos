@@ -1,5 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
-import axios from '../api/axios';
+import React, { useState, useEffect } from 'react';
+import axios, { getImageUrl } from '../api/axios';
 import { 
   Award,
   Plus, 
@@ -17,15 +17,7 @@ export default function BrandsManagement() {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Helper function inside BrandsManagement.jsx to handle relative storage paths
-  const getLogoUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
-      return url;
-    }
-    // If it's a relative storage path from Laravel (e.g., /storage/brands/...)
-    return `http://localhost:8000${url.startsWith('/') ? '' : '/'}${url}`;
-  };
+  const getLogoUrl = (url) => getImageUrl(url);
   
   const [showForm, setShowForm] = useState(false);
   const [editingBrand, setEditingBrand] = useState(null);

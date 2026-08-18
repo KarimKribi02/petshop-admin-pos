@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Printer, CheckCircle, X } from 'lucide-react';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
 
 export default function PosReceipt({ orderData, onClose }) {
   const [storeSettings, setStoreSettings] = useState({
@@ -25,11 +25,7 @@ export default function PosReceipt({ orderData, onClose }) {
   }, []);
 
   // Helper for Logo Full Path
-  const getLogoUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) return url;
-    return `http://localhost:8000${url.startsWith('/') ? '' : '/'}${url}`;
-  };
+  const getLogoUrl = (url) => getImageUrl(url);
 
   if (!orderData) return null;
 

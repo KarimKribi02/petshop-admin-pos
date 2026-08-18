@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { useAuth } from '../context/AuthContext';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
+import CameraBarcodeScannerModal from '../components/CameraBarcodeScannerModal';
 import { 
   Barcode, 
   PackagePlus, 
@@ -11,7 +12,8 @@ import {
   Loader2,
   Truck,
   FileText,
-  Store
+  Store,
+  Camera
 } from 'lucide-react';
 
 export default function MagasinierStockScan() {
@@ -23,23 +25,11 @@ export default function MagasinierStockScan() {
   const [blNumber, setBlNumber] = useState('');
   const [notes, setNotes] = useState('');
   const [suppliers, setSuppliers] = useState([]);
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
   
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
-
-  // Helper for image URLs
-  const getImageUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
-      return url;
-    }
-    const cleanUrl = url.startsWith('/') ? url : `/${url}`;
-    if (!cleanUrl.startsWith('/storage') && !cleanUrl.startsWith('/images')) {
-      return `http://localhost:8000/storage${cleanUrl}`;
-    }
-    return `http://localhost:8000${cleanUrl}`;
-  };
 
   // Fetch Suppliers List for Dropdown
   useEffect(() => {
@@ -162,11 +152,11 @@ export default function MagasinierStockScan() {
         </div>
       </div>
 
-      {/* Manual Search & Feedback Alert */}
+      {/* Manual Search, Camera Scan & Feedback Alert */}
       <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 space-y-4">
         <form 
           onSubmit={(e) => { e.preventDefault(); fetchProduct(barcodeInput); }} 
-          className="flex gap-3"
+          className="flex flex-col sm:flex-row gap-3"
         >
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -178,13 +168,24 @@ export default function MagasinierStockScan() {
               className="w-full pl-12 pr-4 py-3.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-blue-500 font-mono text-gray-800 dark:text-white transition"
             />
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-6 py-3.5 bg-gray-900 dark:bg-indigo-600 hover:bg-black dark:hover:bg-indigo-500 text-white rounded-xl font-semibold flex items-center gap-2 transition disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Rechercher'}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setIsCameraScannerOpen(true)}
+              className="flex-1 sm:flex-initial px-5 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+              title="Scanner avec la caméra du smartphone"
+            >
+              <Camera className="w-5 h-5 text-emerald-200" />
+              <span>Scanner avec la caméra</span>
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-6 py-3.5 bg-gray-900 dark:bg-indigo-600 hover:bg-black dark:hover:bg-indigo-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+            >
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Rechercher'}
+            </button>
+          </div>
         </form>
 
         {/* Global Feedback Alert Toast */}
@@ -372,6 +373,17 @@ export default function MagasinierStockScan() {
 
         </div>
       )}
+
+      {/* Smartphone Camera Barcode Scanner Modal */}
+      <CameraBarcodeScannerModal
+        isOpen={isCameraScannerOpen}
+        onClose={() => setIsCameraScannerOpen(false)}
+        onScan={(code) => {
+          fetchProduct(code);
+        }}
+        title="Entrée Stock - Scanner un produit"
+        continuous={false}
+      />
 
     </div>
   );

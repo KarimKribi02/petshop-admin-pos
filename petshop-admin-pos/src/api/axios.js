@@ -1,6 +1,24 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
+export const BACKEND_URL = 
+  import.meta.env.VITE_BACKEND_URL || 
+  (typeof window !== 'undefined' && window.location.hostname ? `http://${window.location.hostname}:8000` : 'http://192.168.100.236:8000');
+
+export const API_BASE_URL = 
+  import.meta.env.VITE_API_BASE_URL || 
+  `${BACKEND_URL}/api/v1`;
+
+export const getImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
+    return url;
+  }
+  const cleanUrl = url.startsWith('/') ? url : `/${url}`;
+  if (!cleanUrl.startsWith('/storage') && !cleanUrl.startsWith('/images')) {
+    return `${BACKEND_URL}/storage${cleanUrl}`;
+  }
+  return `${BACKEND_URL}${cleanUrl}`;
+};
 
 const api = axios.create({
   baseURL: API_BASE_URL,

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
 import { 
   LayoutDashboard, 
   ShoppingCart, 
@@ -38,11 +38,7 @@ export default function Layout() {
     }).catch(err => console.error('Error fetching settings for Layout:', err));
   }, []);
 
-  const getLogoUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) return url;
-    return `http://localhost:8000${url.startsWith('/') ? '' : '/'}${url}`;
-  };
+  const getLogoUrl = (url) => getImageUrl(url);
 
   const userRoles = Array.isArray(user?.roles)
     ? user.roles

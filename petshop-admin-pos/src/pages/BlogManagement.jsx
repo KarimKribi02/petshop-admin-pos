@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from '../api/axios';
+import axios, { getImageUrl } from '../api/axios';
 import {
-  ChevronDown, 
   FileText, 
   Plus, 
   Search, 
@@ -23,13 +22,7 @@ export default function BlogManagement() {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Helper function for post image relative URLs
-  const getPostImageUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
-      return url;
-    }
-    return `http://localhost:8000${url.startsWith('/') ? '' : '/'}${url}`;
-  };
+  const getPostImageUrl = (url) => getImageUrl(url);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
