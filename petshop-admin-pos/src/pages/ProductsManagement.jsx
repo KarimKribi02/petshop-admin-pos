@@ -3,6 +3,7 @@ import axios, { getImageUrl } from '../api/axios';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import BarcodeSticker from '../components/BarcodeSticker';
 import CameraBarcodeScannerModal from '../components/CameraBarcodeScannerModal';
+import ProductImagePicker from '../components/ProductImagePicker';
 import { 
   Package, 
   Plus, 
@@ -42,13 +43,14 @@ export default function ProductsManagement() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
-  // 2. Add File Change Handler:
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setImageFile(file);
-      setImagePreview(URL.createObjectURL(file));
-    }
+  // 2. Multi-source Image Change Handler (File upload, Camera photo capture, Image URL):
+  const handleImageChange = ({ file, url, preview }) => {
+    setImageFile(file || null);
+    setImagePreview(preview || '');
+    setFormData((prev) => ({
+      ...prev,
+      image: url !== undefined ? url : (file ? '' : prev.image),
+    }));
   };
 
   // Sticker Print Modal State
@@ -193,6 +195,7 @@ export default function ProductsManagement() {
         } else {
           await axios.put(`/admin/products/${editingProduct.id}`, {
             ...formData,
+            image: formData.image !== undefined ? formData.image : (imagePreview || null),
             is_active: formData.is_active ? true : false,
           });
         }
@@ -217,6 +220,7 @@ export default function ProductsManagement() {
         } else {
           await axios.post('/admin/products', {
             ...formData,
+            image: formData.image || imagePreview || null,
             is_active: formData.is_active ? true : false,
           });
         }
@@ -742,44 +746,21 @@ export default function ProductsManagement() {
               </div>
 
               {/* IMAGE DU PRODUIT (Caisse, Magasinier & E-Commerce) */}
-              <div className="space-y-4 pt-2 border-t border-gray-100 dark:border-slate-700">
-                <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
-                  IMAGE DU PRODUIT (Caisse, Magasinier & E-Commerce)
-                </label>
-
-                <div className="flex items-center gap-4 bg-gray-50 dark:bg-slate-900 p-4 rounded-2xl border border-gray-200 dark:border-slate-700">
-                  
-                  {/* Preview Box */}
-                  <div className="w-16 h-16 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {getImageUrl(imagePreview) ? (
-                      <img 
-                        src={getImageUrl(imagePreview)} 
-                        alt="Preview" 
-                        className="w-full h-full object-contain"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          if (e.currentTarget.nextElementSibling) {
-                            e.currentTarget.nextElementSibling.style.display = 'block';
-                          }
-                        }}
-                      />
-                    ) : null}
-                    <Package 
-                      className={`w-6 h-6 text-gray-300 dark:text-gray-600 ${getImageUrl(imagePreview) ? 'hidden' : 'block'}`} 
-                    />
-                  </div>
-
-                  {/* File Uploader Input */}
-                  <div className="space-y-1.5 flex-1">
-                    <label className="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl inline-flex items-center gap-2 cursor-pointer transition shadow-sm">
-                      <Upload className="w-3.5 h-3.5" />
-                      Choisir une image
-                      <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-                    </label>
-                    <p className="text-[11px] text-gray-400">JPG, PNG ou WEBP. Max 3 Mo.</p>
-                  </div>
-
+              <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-slate-700">
+                <div className="flex justify-between items-center">
+                  <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
+                    Image du Produit (Caisse, Magasinier & E-Commerce)
+                  </label>
+                  <span className="text-[11px] text-gray-400">JPG, PNG, WEBP (Max 3 Mo)</span>
                 </div>
+
+                <ProductImagePicker
+                  imagePreview={imagePreview}
+                  imageFile={imageFile}
+                  imageUrl={formData.image}
+                  onImageChange={handleImageChange}
+                  disabled={submitting}
+                />
               </div>
 
               {/* Real Visual Barcode Lines & Thermal Sticker Preview in Modal */}
