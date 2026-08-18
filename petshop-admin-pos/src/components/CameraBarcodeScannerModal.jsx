@@ -1,12 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import {
-  MultiFormatReader,
-  BarcodeFormat,
-  DecodeHintType,
-  RGBLuminanceSource,
-  BinaryBitmap,
-  HybridBinarizer,
-} from '@zxing/library';
+import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { 
   X, 
   Camera, 
@@ -60,28 +54,6 @@ const triggerVibration = () => {
   }
 };
 
-/**
- * Initialize ZXing MultiFormatReader with 1D/2D formats
- */
-const createZxingReader = () => {
-  const hints = new Map();
-  hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-    BarcodeFormat.EAN_13,
-    BarcodeFormat.EAN_8,
-    BarcodeFormat.UPC_A,
-    BarcodeFormat.UPC_E,
-    BarcodeFormat.CODE_128,
-    BarcodeFormat.CODE_39,
-    BarcodeFormat.ITF,
-    BarcodeFormat.QR_CODE,
-  ]);
-  hints.set(DecodeHintType.TRY_HARDER, true);
-
-  const reader = new MultiFormatReader();
-  reader.setHints(hints);
-  return reader;
-};
-
 export default function CameraBarcodeScannerModal({
   isOpen,
   onClose,
@@ -106,22 +78,20 @@ export default function CameraBarcodeScannerModal({
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const animationFrameIdRef = useRef(null);
-  const lastFrameProcessTimeRef = useRef(0);
+  const controlsRef = useRef(null);
   const lastScanTimestampRef = useRef(0);
   const lastScannedBarcodeRef = useRef('');
-  const isScanningActiveRef = useRef(false);
-  const offscreenCanvasRef = useRef(null);
-  const nativeDetectorRef = useRef(null);
-  const zxingReaderRef = useRef(null);
+  const readerRef = useRef(null);
 
-  // Stop camera stream & frame decoding loop cleanly
+  // Stop camera stream & decoder loop cleanly
   const stopScanner = useCallback(() => {
-    isScanningActiveRef.current = false;
-
-    if (animationFrameIdRef.current) {
-      cancelAnimationFrame(animationFrameIdRef.current);
-      animationFrameIdRef.current = null;
+    if (controlsRef.current) {
+      try {
+        controlsRef.current.stop();
+      } catch {
+        // ignore
+      }
+      controlsRef.current = null;
     }
 
     if (streamRef.current) {
@@ -191,85 +161,7 @@ export default function CameraBarcodeScannerModal({
     }
   }, [cooldownMs, soundEnabled, isContinuous, onScan, onClose]);
 
-  // Decode video frame: Native BarcodeDetector (Android/Chrome) -> ZXing JS (iOS Safari/Chrome)
-  const decodeVideoFrame = useCallback(async () => {
-    if (!isScanningActiveRef.current || !videoRef.current) return;
-
-    const video = videoRef.current;
-    if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
-      if (isScanningActiveRef.current) {
-        animationFrameIdRef.current = requestAnimationFrame(decodeVideoFrame);
-      }
-      return;
-    }
-
-    const now = performance.now();
-    // Throttle frame decoding to ~14-16 fps (every 65ms) for battery efficiency
-    if (now - lastFrameProcessTimeRef.current < 65) {
-      if (isScanningActiveRef.current) {
-        animationFrameIdRef.current = requestAnimationFrame(decodeVideoFrame);
-      }
-      return;
-    }
-    lastFrameProcessTimeRef.current = now;
-
-    let detected = false;
-
-    // Strategy A: Native BarcodeDetector if available and supports 1D barcodes
-    if (nativeDetectorRef.current) {
-      try {
-        const barcodes = await nativeDetectorRef.current.detect(video);
-        if (barcodes && barcodes.length > 0) {
-          const rawValue = barcodes[0].rawValue || barcodes[0].displayValue;
-          if (rawValue) {
-            handleDecodedText(rawValue);
-            detected = true;
-          }
-        }
-      } catch {
-        // Fallback to ZXing on next frame if native fails
-      }
-    }
-
-    // Strategy B: ZXing MultiFormatReader (iOS Safari, Firefox, or when native detector misses)
-    if (!detected && zxingReaderRef.current) {
-      try {
-        const width = video.videoWidth;
-        const height = video.videoHeight;
-
-        if (!offscreenCanvasRef.current) {
-          offscreenCanvasRef.current = document.createElement('canvas');
-        }
-        const canvas = offscreenCanvasRef.current;
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
-        }
-
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          ctx.drawImage(video, 0, 0, width, height);
-          const imageData = ctx.getImageData(0, 0, width, height);
-          const luminanceSource = new RGBLuminanceSource(imageData.data, width, height);
-          const binaryBitmap = new BinaryBitmap(new HybridBinarizer(luminanceSource));
-          const result = zxingReaderRef.current.decode(binaryBitmap);
-
-          if (result && result.getText()) {
-            handleDecodedText(result.getText());
-            detected = true;
-          }
-        }
-      } catch {
-        // NotFoundException is normal when no barcode is in current frame
-      }
-    }
-
-    if (isScanningActiveRef.current) {
-      animationFrameIdRef.current = requestAnimationFrame(decodeVideoFrame);
-    }
-  }, [handleDecodedText]);
-
-  // Start scanner with camera stream and initialize decoders
+  // Start scanner using BrowserMultiFormatReader
   const startScanner = useCallback(async (cameraIndex = 0) => {
     if (!isOpen) return;
 
@@ -300,30 +192,27 @@ export default function CameraBarcodeScannerModal({
     try {
       stopScanner();
 
-      // 2. Initialize ZXing reader (iOS/Universal fallback)
-      if (!zxingReaderRef.current) {
-        zxingReaderRef.current = createZxingReader();
+      // 2. Initialize BrowserMultiFormatReader with 1D/2D product barcode formats
+      if (!readerRef.current) {
+        const hints = new Map();
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+          BarcodeFormat.EAN_13,
+          BarcodeFormat.EAN_8,
+          BarcodeFormat.UPC_A,
+          BarcodeFormat.UPC_E,
+          BarcodeFormat.CODE_128,
+          BarcodeFormat.CODE_39,
+          BarcodeFormat.ITF,
+          BarcodeFormat.QR_CODE,
+        ]);
+        hints.set(DecodeHintType.TRY_HARDER, true);
+
+        readerRef.current = new BrowserMultiFormatReader(hints, {
+          delayBetweenScanAttempts: 75,
+        });
       }
 
-      // 3. Test for usable Native BarcodeDetector (Android Chrome / Edge)
-      nativeDetectorRef.current = null;
-      if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-        try {
-          const supportedFormats = await window.BarcodeDetector.getSupportedFormats();
-          const has1D = supportedFormats.some((fmt) => 
-            ['ean_13', 'ean-13', 'upc_a', 'code_128'].includes(String(fmt).toLowerCase())
-          );
-          if (has1D) {
-            nativeDetectorRef.current = new window.BarcodeDetector({
-              formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code', 'itf']
-            });
-          }
-        } catch {
-          // Native detector not usable for 1D barcodes
-        }
-      }
-
-      // 4. Enumerate camera devices
+      // 3. Enumerate video devices
       let videoDevices = [];
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
@@ -333,7 +222,7 @@ export default function CameraBarcodeScannerModal({
         console.warn('Camera enumeration note:', enumErr);
       }
 
-      // 5. Select constraints (rear camera priority)
+      // 4. Build constraint candidates (rear camera preferred)
       const constraintsList = [];
 
       if (videoDevices.length > 0 && cameraIndex < videoDevices.length) {
@@ -391,17 +280,17 @@ export default function CameraBarcodeScannerModal({
 
       streamRef.current = stream;
 
-      // 6. Attach to video element
+      // 5. Attach to video element with strict iOS attributes
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        videoRef.current.setAttribute('playsinline', 'true'); // Critical for iOS Safari
+        videoRef.current.setAttribute('playsinline', 'true');
         videoRef.current.setAttribute('autoplay', 'true');
         videoRef.current.setAttribute('muted', 'true');
 
         await videoRef.current.play().catch(() => {});
       }
 
-      // 7. Check torch / flashlight support
+      // 6. Check torch / flashlight capability
       try {
         const track = stream.getVideoTracks()[0];
         if (track && typeof track.getCapabilities === 'function') {
@@ -414,10 +303,24 @@ export default function CameraBarcodeScannerModal({
         // Torch capability check
       }
 
-      // 8. Start frame decoding loop
-      isScanningActiveRef.current = true;
+      // 7. Start decoding stream continuously
+      if (videoRef.current) {
+        const controls = await readerRef.current.decodeFromStream(
+          stream,
+          videoRef.current,
+          (result, error) => {
+            if (result) {
+              const text = result.getText();
+              if (text) {
+                handleDecodedText(text);
+              }
+            }
+          }
+        );
+        controlsRef.current = controls;
+      }
+
       setScannerState('running');
-      animationFrameIdRef.current = requestAnimationFrame(decodeVideoFrame);
 
     } catch (err) {
       console.error('Camera Scanner Error:', err);
@@ -446,7 +349,7 @@ export default function CameraBarcodeScannerModal({
         setShowManualInput(true);
       }
     }
-  }, [isOpen, stopScanner, decodeVideoFrame]);
+  }, [isOpen, stopScanner, handleDecodedText]);
 
   // Toggle torch / flashlight
   const handleToggleTorch = async () => {
