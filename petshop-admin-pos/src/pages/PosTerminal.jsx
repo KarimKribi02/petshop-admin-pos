@@ -106,9 +106,13 @@ export default function PosTerminal() {
     setError(null);
     if (!product) return;
 
-    if (product.unit_type === 'WEIGHT') {
+    if (
+      product.unit_type === 'WEIGHT' ||
+      product.unit_type === 'kg' ||
+      product.unit_type === 'g'
+    ) {
       setWeightProduct(product);
-      setEnteredGrams('');
+      setEnteredGrams('1000');
       return;
     }
 
@@ -709,64 +713,107 @@ export default function PosTerminal() {
 
       </div>
 
-      {/* ⚖️ Weight Input Modal (Vente au Kilo) */}
-      {weightProduct && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-5">
-            <div className="flex justify-between items-center border-b pb-3">
-              <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                <Scale className="w-5 h-5 text-emerald-800" /> Saisie du Poids
-              </h3>
-              <button 
-                type="button"
-                onClick={() => setWeightProduct(null)} 
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {/* ⚖️ Weight Input Modal (Vente au Kilo / Gramme) */}
+      {weightProduct && (() => {
+        const liveGrams = parseFloat(enteredGrams) || 0;
+        const livePricePerKg = parseFloat(weightProduct.price_sell) || 0;
+        const liveTotal = (liveGrams / 1000) * livePricePerKg;
 
-            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
-              <span className="text-xs font-bold text-emerald-800 block uppercase">{weightProduct.title}</span>
-              <span className="text-xs font-black text-slate-900">Prix: {parseFloat(weightProduct.price_sell).toFixed(2)} DH / Kg</span>
-            </div>
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-5">
+              <div className="flex justify-between items-center border-b pb-3">
+                <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                  <Scale className="w-5 h-5 text-emerald-800" /> Saisie du Poids (Grammes)
+                </h3>
+                <button 
+                  type="button"
+                  onClick={() => setWeightProduct(null)} 
+                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">Poids pesé (en Grammes)</label>
-              <input
-                type="number"
-                autoFocus
-                placeholder="Ex: 350 pour 350g"
-                value={enteredGrams}
-                onChange={(e) => setEnteredGrams(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    confirmWeightItem();
-                  }
-                }}
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
-              />
-            </div>
+              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 space-y-1">
+                <span className="text-xs font-bold text-emerald-800 block uppercase">{weightProduct.title}</span>
+                <div className="flex justify-between text-xs font-black text-slate-900">
+                  <span>Tarif : {livePricePerKg.toFixed(2)} DH / 1 Kg</span>
+                  <span className="text-emerald-700">{(livePricePerKg / 10).toFixed(2)} DH / 100g</span>
+                </div>
+              </div>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <button 
-                type="button"
-                onClick={() => setWeightProduct(null)} 
-                className="px-5 py-2.5 bg-slate-100 font-bold rounded-xl text-xs uppercase cursor-pointer hover:bg-slate-200 transition"
-              >
-                Cancel
-              </button>
-              <button 
-                type="button"
-                onClick={confirmWeightItem} 
-                className="px-6 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl text-xs uppercase cursor-pointer shadow-md transition"
-              >
-                Ajouter
-              </button>
+              <div className="space-y-2">
+                <label className="block text-xs font-bold uppercase text-slate-600">Poids pesé (en Grammes)</label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    autoFocus
+                    placeholder="Ex: 250 pour 250g"
+                    value={enteredGrams}
+                    onChange={(e) => setEnteredGrams(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        confirmWeightItem();
+                      }
+                    }}
+                    className="w-full pl-4 pr-16 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xl font-black text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">
+                    grammes
+                  </span>
+                </div>
+
+                {/* Quick Presets */}
+                <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                  {[100, 250, 500, 1000, 2000, 5000].map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => setEnteredGrams(w.toString())}
+                      className={`px-2.5 py-1 text-xs font-bold rounded-xl transition cursor-pointer border ${
+                        enteredGrams === w.toString()
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {w >= 1000 ? `${w / 1000} Kg` : `${w}g`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Live Calculated Total Box */}
+              <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-600">
+                  Total calculé ({liveGrams}g / {(liveGrams / 1000).toFixed(2)} Kg) :
+                </span>
+                <span className="text-lg font-black text-emerald-900">
+                  {liveTotal.toFixed(2)} <span className="text-xs font-bold text-slate-500">DH</span>
+                </span>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button 
+                  type="button"
+                  onClick={() => setWeightProduct(null)} 
+                  className="px-5 py-2.5 bg-slate-100 font-bold rounded-xl text-xs uppercase cursor-pointer hover:bg-slate-200 transition"
+                >
+                  Annuler
+                </button>
+                <button 
+                  type="button"
+                  onClick={confirmWeightItem} 
+                  disabled={!liveGrams || liveGrams <= 0}
+                  className="px-6 py-2.5 bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs uppercase cursor-pointer shadow-md transition"
+                >
+                  Ajouter au ticket ({liveTotal.toFixed(2)} DH)
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Smartphone Camera Barcode Scanner Modal */}
       <CameraBarcodeScannerModal

@@ -43,7 +43,7 @@ export default function ProductsManagement() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
-  // 2. Multi-source Image Change Handler (File upload, Camera photo capture, Image URL):
+  // Multi-source Image Change Handler (File upload, Camera photo capture, Image URL):
   const handleImageChange = ({ file, url, preview }) => {
     setImageFile(file || null);
     setImagePreview(preview || '');
@@ -52,6 +52,12 @@ export default function ProductsManagement() {
       image: url !== undefined ? url : (file ? '' : prev.image),
     }));
   };
+
+  // Weight & Price Calculation Helpers (Sacs / Pièces × Kg, Prix du Sac vs Prix au Kg)
+  const [piecesCount, setPiecesCount] = useState('');
+  const [weightPerPiece, setWeightPerPiece] = useState('');
+  const [buyPricePerPiece, setBuyPricePerPiece] = useState('');
+  const [sellPricePerPiece, setSellPricePerPiece] = useState('');
 
   // Sticker Print Modal State
   const [stickerProduct, setStickerProduct] = useState(null);
@@ -131,6 +137,10 @@ export default function ProductsManagement() {
   const handleOpenModal = (product = null) => {
     setFeedback({ type: '', message: '' });
     setImageFile(null);
+    setPiecesCount('');
+    setWeightPerPiece('');
+    setBuyPricePerPiece('');
+    setSellPricePerPiece('');
     if (product) {
       setEditingProduct(product);
       setImagePreview(product.image || '');
@@ -434,7 +444,7 @@ export default function ProductsManagement() {
                               ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50' 
                               : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
                           }`}>
-                            Total: {product.stock_quantity}
+                            Total: {product.stock_quantity} {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? 'Kg' : 'pcs'}
                           </span>
                           {product.stores && product.stores.length > 0 && (
                             <div className="flex flex-wrap gap-1 justify-center max-w-[170px] mt-0.5">
@@ -444,7 +454,7 @@ export default function ProductsManagement() {
                                   className="text-[10px] font-mono px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 font-semibold"
                                   title={`${st.name}: ${st.pivot?.quantity || 0}`}
                                 >
-                                  {st.code || st.name.split(' ')[0]}: <strong className="text-slate-900 dark:text-white">{parseFloat(st.pivot?.quantity || 0)}</strong>
+                                  {st.code || st.name.split(' ')[0]}: <strong className="text-slate-900 dark:text-white">{parseFloat(st.pivot?.quantity || 0)} {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? 'Kg' : ''}</strong>
                                 </span>
                               ))}
                             </div>
@@ -452,7 +462,12 @@ export default function ProductsManagement() {
                         </div>
                       </td>
                       <td className="py-4 px-6 text-right text-gray-500 dark:text-gray-400">{parseFloat(product.price_buy || 0).toFixed(2)} DH</td>
-                      <td className="py-4 px-6 text-right font-bold text-gray-900 dark:text-white">{parseFloat(product.price_sell || 0).toFixed(2)} DH</td>
+                      <td className="py-4 px-6 text-right font-bold text-gray-900 dark:text-white">
+                        {parseFloat(product.price_sell || 0).toFixed(2)} DH
+                        {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? (
+                          <span className="block text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">/ 1 Kg</span>
+                        ) : null}
+                      </td>
                       <td className="py-4 px-6 text-center">
                         <div className="flex items-center justify-center gap-1.5">
                           {/* Print Sticker Button */}
@@ -650,21 +665,6 @@ export default function ProductsManagement() {
                   </select>
                 </div>
 
-                {/* Initial Stock */}
-                <div>
-                  <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
-                    Stock Initial *
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={formData.stock_quantity}
-                    onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 text-sm font-bold text-gray-900 dark:text-white"
-                  />
-                </div>
-
                 {/* Unité de Vente Toggle Choice */}
                 <div className="sm:col-span-2 space-y-2 pt-2 border-t border-gray-100 dark:border-slate-700">
                   <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300">
@@ -697,37 +697,316 @@ export default function ProductsManagement() {
                   </div>
                 </div>
 
-                {/* Price Buy */}
-                <div>
-                  <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
-                    Prix d'Achat (DH) *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    placeholder="150.00"
-                    value={formData.price_buy}
-                    onChange={(e) => setFormData({ ...formData, price_buy: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 text-sm font-semibold text-gray-800 dark:text-white"
-                  />
-                </div>
+                {/* Saisie du Stock avec Calcul automatique (Pièces × Poids unitaire en Kg) */}
+                {formData.unit_type === 'WEIGHT' ? (
+                  <div className="sm:col-span-2 p-4 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-emerald-900 dark:text-emerald-200 uppercase flex items-center gap-1.5">
+                        <Scale className="w-4 h-4 text-emerald-700" />
+                        Calculateur de Stock au Poids (Pièces/Sacs × Kg)
+                      </span>
+                      <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                        Ex : 60 sacs de 5 Kg = 300 Kg
+                      </span>
+                    </div>
 
-                {/* Price Sell */}
-                <div>
-                  <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
-                    {formData.unit_type === 'WEIGHT' ? 'PRIX DE VENTE PAR 1 KG (DH) *' : 'PRIX DE VENTE UNITAIRE (DH) *'}
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    placeholder={formData.unit_type === 'WEIGHT' ? 'Ex: 80.00 DH / Kg' : 'Ex: 150.00 DH'}
-                    value={formData.price_sell}
-                    onChange={(e) => setFormData({ ...formData, price_sell: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 text-sm font-bold text-gray-900 dark:text-white"
-                  />
-                </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase text-gray-700 dark:text-gray-300 mb-1">
+                          Nombre de Pièces / Sacs en Stock
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          placeholder="Ex: 60 (sacs)"
+                          value={piecesCount}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPiecesCount(val);
+                            const p = parseFloat(val) || 0;
+                            const w = parseFloat(weightPerPiece) || 0;
+                            if (p > 0 && w > 0) {
+                              setFormData((prev) => ({ ...prev, stock_quantity: Number((p * w).toFixed(2)) }));
+                            }
+                          }}
+                          className="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-xl text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-600"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase text-gray-700 dark:text-gray-300 mb-1">
+                          Poids d'un Sac / Pièce (en Kg)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          placeholder="Ex: 5 (Kg)"
+                          value={weightPerPiece}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setWeightPerPiece(val);
+                            const p = parseFloat(piecesCount) || 0;
+                            const w = parseFloat(val) || 0;
+                            if (p > 0 && w > 0) {
+                              setFormData((prev) => ({ ...prev, stock_quantity: Number((p * w).toFixed(2)) }));
+                            }
+                            const bp = parseFloat(buyPricePerPiece) || 0;
+                            if (bp > 0 && w > 0) {
+                              setFormData((prev) => ({ ...prev, price_buy: (bp / w).toFixed(2) }));
+                            }
+                            const sp = parseFloat(sellPricePerPiece) || 0;
+                            if (sp > 0 && w > 0) {
+                              setFormData((prev) => ({ ...prev, price_sell: (sp / w).toFixed(2) }));
+                            }
+                          }}
+                          className="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-xl text-sm font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-600"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Total Stock in Kg */}
+                    <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-800/40 flex items-center justify-between gap-3">
+                      <div className="flex-1">
+                        <label className="block text-xs font-black uppercase text-emerald-950 dark:text-emerald-200 mb-1">
+                          Stock Total en Stock (en Kg) *
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            required
+                            value={formData.stock_quantity}
+                            onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
+                            className="w-full pl-4 pr-12 py-2.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-xl font-mono text-base font-black text-emerald-950 dark:text-white focus:ring-2 focus:ring-emerald-600"
+                          />
+                          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                            Kg
+                          </span>
+                        </div>
+                      </div>
+
+                      {parseFloat(piecesCount) > 0 && parseFloat(weightPerPiece) > 0 && (
+                        <div className="px-3.5 py-2 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 shrink-0 self-end mb-0.5">
+                          {piecesCount} sacs × {weightPerPiece} Kg = <strong>{Number((parseFloat(piecesCount) * parseFloat(weightPerPiece)).toFixed(2))} Kg</strong>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
+                      Stock Initial (Unités / Pièces) *
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      required
+                      value={formData.stock_quantity}
+                      onChange={(e) => setFormData({ ...formData, stock_quantity: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 text-sm font-bold text-gray-900 dark:text-white"
+                    />
+                  </div>
+                )}
+
+                {/* Pricing: Buy & Sell Prices */}
+                {formData.unit_type === 'WEIGHT' ? (
+                  <div className="sm:col-span-2 p-4 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 rounded-2xl space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-purple-900 dark:text-purple-200 uppercase flex items-center gap-1.5">
+                        <Scale className="w-4 h-4 text-purple-700 dark:text-purple-400" />
+                        Tarification au Poids (Calcul automatique Sac ➔ 1 Kg)
+                      </span>
+                      {parseFloat(weightPerPiece) > 0 && (
+                        <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-purple-200 dark:border-purple-800">
+                          1 sac = {weightPerPiece} Kg
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* PRIX D'ACHAT */}
+                      <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-purple-100 dark:border-slate-700 space-y-2.5 shadow-2xs">
+                        <span className="text-[11px] font-bold uppercase text-gray-700 dark:text-gray-300 block">
+                          🛒 Prix d'Achat
+                        </span>
+
+                        {/* Input Prix d'Achat du Sac */}
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 mb-1">
+                            Prix d'Achat du Sac / Pièce ({parseFloat(weightPerPiece) > 0 ? `${weightPerPiece} Kg` : '1 Sac'}) :
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Ex: 50.00 (DH / sac)"
+                              value={buyPricePerPiece}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setBuyPricePerPiece(val);
+                                const p = parseFloat(val) || 0;
+                                const w = parseFloat(weightPerPiece) || 0;
+                                if (p > 0 && w > 0) {
+                                  setFormData((prev) => ({ ...prev, price_buy: (p / w).toFixed(2) }));
+                                }
+                              }}
+                              className="w-full pl-3 pr-10 py-1.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-xs font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500"
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">
+                              DH
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Prix d'Achat par 1 Kg (Enregistré en Base) */}
+                        <div>
+                          <label className="block text-[11px] font-black uppercase text-purple-950 dark:text-purple-200 mb-1">
+                            PRIX D'ACHAT PAR 1 KG (DH) *
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              required
+                              placeholder="Ex: 10.00 DH / Kg"
+                              value={formData.price_buy}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFormData((prev) => ({ ...prev, price_buy: val }));
+                                const p = parseFloat(val) || 0;
+                                const w = parseFloat(weightPerPiece) || 0;
+                                if (p > 0 && w > 0) {
+                                  setBuyPricePerPiece((p * w).toFixed(2));
+                                }
+                              }}
+                              className="w-full pl-3 pr-16 py-2 bg-purple-50/50 dark:bg-slate-800 border border-purple-300 dark:border-purple-700 rounded-lg font-mono text-sm font-black text-purple-950 dark:text-white focus:ring-2 focus:ring-purple-500"
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-purple-700 dark:text-purple-300">
+                              DH / Kg
+                            </span>
+                          </div>
+                        </div>
+
+                        {parseFloat(buyPricePerPiece) > 0 && parseFloat(weightPerPiece) > 0 && (
+                          <p className="text-[10px] text-purple-800 dark:text-purple-300 font-semibold">
+                            ⚡ {buyPricePerPiece} DH pour {weightPerPiece} Kg = <strong>{(parseFloat(buyPricePerPiece) / parseFloat(weightPerPiece)).toFixed(2)} DH / 1 Kg</strong>
+                          </p>
+                        )}
+                      </div>
+
+                      {/* PRIX DE VENTE */}
+                      <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-purple-100 dark:border-slate-700 space-y-2.5 shadow-2xs">
+                        <span className="text-[11px] font-bold uppercase text-gray-700 dark:text-gray-300 block">
+                          💰 Prix de Vente
+                        </span>
+
+                        {/* Input Prix de Vente du Sac */}
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 mb-1">
+                            Prix de Vente du Sac / Pièce ({parseFloat(weightPerPiece) > 0 ? `${weightPerPiece} Kg` : '1 Sac'}) :
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              placeholder="Ex: 75.00 (DH / sac)"
+                              value={sellPricePerPiece}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSellPricePerPiece(val);
+                                const p = parseFloat(val) || 0;
+                                const w = parseFloat(weightPerPiece) || 0;
+                                if (p > 0 && w > 0) {
+                                  setFormData((prev) => ({ ...prev, price_sell: (p / w).toFixed(2) }));
+                                }
+                              }}
+                              className="w-full pl-3 pr-10 py-1.5 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg text-xs font-bold text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500"
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">
+                              DH
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Prix de Vente par 1 Kg (Enregistré en Base) */}
+                        <div>
+                          <label className="block text-[11px] font-black uppercase text-purple-950 dark:text-purple-200 mb-1">
+                            PRIX DE VENTE PAR 1 KG (DH) *
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              required
+                              placeholder="Ex: 15.00 DH / Kg"
+                              value={formData.price_sell}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFormData((prev) => ({ ...prev, price_sell: val }));
+                                const p = parseFloat(val) || 0;
+                                const w = parseFloat(weightPerPiece) || 0;
+                                if (p > 0 && w > 0) {
+                                  setSellPricePerPiece((p * w).toFixed(2));
+                                }
+                              }}
+                              className="w-full pl-3 pr-16 py-2 bg-purple-50/50 dark:bg-slate-800 border border-purple-300 dark:border-purple-700 rounded-lg font-mono text-sm font-black text-purple-950 dark:text-white focus:ring-2 focus:ring-purple-500"
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-purple-700 dark:text-purple-300">
+                              DH / Kg
+                            </span>
+                          </div>
+                        </div>
+
+                        {parseFloat(sellPricePerPiece) > 0 && parseFloat(weightPerPiece) > 0 && (
+                          <p className="text-[10px] text-purple-800 dark:text-purple-300 font-semibold">
+                            ⚡ {sellPricePerPiece} DH pour {weightPerPiece} Kg = <strong>{(parseFloat(sellPricePerPiece) / parseFloat(weightPerPiece)).toFixed(2)} DH / 1 Kg</strong>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* Price Buy (Standard Piece) */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
+                        Prix d'Achat Unitaire (DH) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        required
+                        placeholder="150.00"
+                        value={formData.price_buy}
+                        onChange={(e) => setFormData({ ...formData, price_buy: e.target.value })}
+                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 text-sm font-semibold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* Price Sell (Standard Piece) */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-gray-600 dark:text-gray-300 mb-1">
+                        Prix de Vente Unitaire (DH) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        required
+                        placeholder="Ex: 150.00 DH"
+                        value={formData.price_sell}
+                        onChange={(e) => setFormData({ ...formData, price_sell: e.target.value })}
+                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 text-sm font-bold text-gray-900 dark:text-white"
+                      />
+                    </div>
+                  </>
+                )}
 
                 {/* Min Stock Alert */}
                 <div className="sm:col-span-2">
