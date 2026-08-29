@@ -124,7 +124,7 @@ export default function SuppliersManagement() {
         </button>
       </div>
 
-      {/* Table */}
+      {/* Suppliers Table & Mobile Cards */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-16 text-center text-gray-400 flex flex-col items-center gap-2">
@@ -132,57 +132,100 @@ export default function SuppliersManagement() {
             <span className="text-sm">Chargement des fournisseurs...</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-4 px-6">Société (Fournisseur)</th>
-                  <th className="py-4 px-6">Contact & Téléphone</th>
-                  <th className="py-4 px-6">Email / Adresse</th>
-                  <th className="py-4 px-6">ICE / N° Patente</th>
-                  <th className="py-4 px-6 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
-                {suppliers.length === 0 ? (
+          <>
+            {/* Desktop View Table (hidden on mobile) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
                   <tr>
-                    <td colSpan="5" className="py-12 text-center text-gray-400">
-                      Aucun fournisseur enregistré.
-                    </td>
+                    <th className="py-4 px-6">Société</th>
+                    <th className="py-4 px-6">Contact & Téléphone</th>
+                    <th className="py-4 px-6">Email / Adresse</th>
+                    <th className="py-4 px-6">ICE / N° Patente</th>
+                    <th className="py-4 px-6 text-center">Actions</th>
                   </tr>
-                ) : (
-                  suppliers.map((s) => (
-                    <tr key={s.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
-                      <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">{s.company_name}</td>
-                      <td className="py-4 px-6">
-                        <div className="space-y-0.5">
-                          <span className="font-semibold text-gray-800 dark:text-gray-200 block">{s.contact_name || 'N/A'}</span>
-                          <span className="text-xs text-amber-700 dark:text-amber-400 font-mono flex items-center gap-1">
-                            <Phone className="w-3 h-3" /> {s.phone}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 text-xs text-gray-600 dark:text-gray-300">
-                        {s.email && <div className="flex items-center gap-1 font-mono"><Mail className="w-3 h-3 text-gray-400" /> {s.email}</div>}
-                        {s.address && <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400 mt-0.5"><MapPin className="w-3 h-3 text-gray-400" /> {s.address}</div>}
-                      </td>
-                      <td className="py-4 px-6 font-mono text-xs text-gray-500 dark:text-gray-400">{s.ice || '---'}</td>
-                      <td className="py-4 px-6 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button onClick={() => handleOpenModal(s)} className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer" title="Modifier">
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => handleDelete(s)} className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer" title="Supprimer">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+                  {suppliers.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="py-12 text-center text-gray-400">
+                        Aucun fournisseur enregistré.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    suppliers.map((s) => (
+                      <tr key={s.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
+                        <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">{s.company_name}</td>
+                        <td className="py-4 px-6">
+                          <div className="space-y-0.5">
+                            <span className="font-semibold text-gray-800 dark:text-gray-200 block">{s.contact_name || 'N/A'}</span>
+                            <a href={`tel:${s.phone}`} className="text-xs text-amber-700 dark:text-amber-400 font-mono flex items-center gap-1 hover:underline">
+                              <Phone className="w-3 h-3" /> {s.phone}
+                            </a>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 text-xs text-gray-600 dark:text-gray-300">
+                          {s.email && <div className="flex items-center gap-1 font-mono"><Mail className="w-3 h-3 text-gray-400" /> {s.email}</div>}
+                          {s.address && <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400 mt-0.5"><MapPin className="w-3 h-3 text-gray-400" /> {s.address}</div>}
+                        </td>
+                        <td className="py-4 px-6 font-mono text-xs text-gray-500 dark:text-gray-400">{s.ice || '---'}</td>
+                        <td className="py-4 px-6 text-center">
+                          <div className="flex items-center justify-center gap-2">
+                            <button onClick={() => handleOpenModal(s)} className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer" title="Modifier">
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => handleDelete(s)} className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer" title="Supprimer">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 📱 Mobile Card Layout (Visible on mobile < md) */}
+            <div className="block md:hidden divide-y divide-gray-100 dark:divide-slate-700">
+              {suppliers.length === 0 ? (
+                <div className="py-8 text-center text-gray-400 text-xs font-bold">
+                  Aucun fournisseur enregistré.
+                </div>
+              ) : (
+                suppliers.map((s) => (
+                  <div key={s.id} className="p-4 space-y-2.5">
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <h4 className="font-bold text-sm text-gray-900 dark:text-white">{s.company_name}</h4>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 block">{s.contact_name || 'Sans contact'}</span>
+                      </div>
+                      {s.ice && (
+                        <span className="font-mono text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800 shrink-0">
+                          ICE: {s.ice}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-slate-700">
+                      <a href={`tel:${s.phone}`} className="font-mono text-xs font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-xl border border-amber-200 dark:border-amber-800">
+                        <Phone className="w-3.5 h-3.5" /> {s.phone}
+                      </a>
+
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => handleOpenModal(s)} className="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+                          <Edit3 className="w-3.5 h-3.5" /> Modifier
+                        </button>
+                        <button onClick={() => handleDelete(s)} className="p-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold transition cursor-pointer" title="Supprimer">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
         )}
       </div>
 

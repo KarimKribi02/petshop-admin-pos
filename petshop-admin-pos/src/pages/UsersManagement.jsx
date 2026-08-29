@@ -140,7 +140,7 @@ export default function UsersManagement() {
         </button>
       </div>
 
-      {/* Users Table */}
+      {/* Users Table & Mobile Cards */}
       <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-16 text-center text-slate-400 flex flex-col items-center gap-2">
@@ -148,89 +148,160 @@ export default function UsersManagement() {
             <span className="text-xs font-bold">Chargement des comptes...</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-900 text-slate-400 text-xs font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-4 px-6">Employé</th>
-                  <th className="py-4 px-6">Email</th>
-                  <th className="py-4 px-6">Magasin / Branche</th>
-                  <th className="py-4 px-6 text-center">Rôle & Accès</th>
-                  <th className="py-4 px-6 text-center">Date de Création</th>
-                  <th className="py-4 px-6 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                {users.length === 0 ? (
+          <>
+            {/* Desktop View Table (hidden on mobile) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 dark:bg-slate-900 text-slate-400 text-xs font-bold uppercase tracking-wider">
                   <tr>
-                    <td colSpan="6" className="py-12 text-center text-slate-400 text-xs font-bold">
-                      Aucun utilisateur trouvé.
-                    </td>
+                    <th className="py-4 px-6">Employé</th>
+                    <th className="py-4 px-6">Email</th>
+                    <th className="py-4 px-6">Magasin / Branche</th>
+                    <th className="py-4 px-6 text-center">Rôle & Accès</th>
+                    <th className="py-4 px-6 text-center">Date de Création</th>
+                    <th className="py-4 px-6 text-center">Actions</th>
                   </tr>
-                ) : (
-                  users.map((user) => {
-                    const roleName = user.roles?.[0]?.name || user.role || 'CAISSIER';
-                    return (
-                      <tr key={user.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/50 transition">
-                        <td className="py-4 px-6 font-bold text-slate-900 dark:text-white flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-black text-xs">
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                  {users.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="py-12 text-center text-slate-400 text-xs font-bold">
+                        Aucun utilisateur trouvé.
+                      </td>
+                    </tr>
+                  ) : (
+                    users.map((user) => {
+                      const roleName = user.roles?.[0]?.name || user.role || 'CAISSIER';
+                      return (
+                        <tr key={user.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/50 transition">
+                          <td className="py-4 px-6 font-bold text-slate-900 dark:text-white flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-black text-xs">
+                              {(user.name || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <span className="text-xs font-bold">{user.name}</span>
+                          </td>
+                          <td className="py-4 px-6 text-slate-600 dark:text-slate-300 font-mono text-xs">{user.email}</td>
+                          <td className="py-4 px-6">
+                            {user.store ? (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] rounded-xl border border-emerald-100 dark:border-emerald-800">
+                                <Store className="w-3 h-3" />
+                                {user.store.name}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 text-xs font-semibold italic">
+                                Tous les Magasins (Global)
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-4 px-6 text-center">
+                            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase ${
+                              roleName === 'ADMIN' 
+                                ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300'
+                                : roleName === 'CAISSIER'
+                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                                : 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300'
+                            }`}>
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              {roleName}
+                            </span>
+                          </td>
+                          <td className="py-4 px-6 text-center text-xs text-slate-400 font-mono">
+                            {user.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR') : '-'}
+                          </td>
+                          <td className="py-4 px-6 text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() => handleOpenModal(user)}
+                                className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                                title="Modifier"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDelete(user)}
+                                className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                                title="Supprimer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 📱 Mobile Card Layout (Visible on mobile < md) */}
+            <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-700">
+              {users.length === 0 ? (
+                <div className="py-8 text-center text-slate-400 text-xs font-bold">
+                  Aucun utilisateur trouvé.
+                </div>
+              ) : (
+                users.map((user) => {
+                  const roleName = user.roles?.[0]?.name || user.role || 'CAISSIER';
+                  return (
+                    <div key={user.id} className="p-4 space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-black text-sm shrink-0">
                             {(user.name || 'U').charAt(0).toUpperCase()}
                           </div>
-                          <span className="text-xs font-bold">{user.name}</span>
-                        </td>
-                        <td className="py-4 px-6 text-slate-600 dark:text-slate-300 font-mono text-xs">{user.email}</td>
-                        <td className="py-4 px-6">
-                          {user.store ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] rounded-xl border border-emerald-100 dark:border-emerald-800">
-                              <Store className="w-3 h-3" />
-                              {user.store.name}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 text-xs font-semibold italic">
-                              Tous les Magasins (Global)
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-4 px-6 text-center">
-                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase ${
-                            roleName === 'ADMIN' 
-                              ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300'
-                              : roleName === 'CAISSIER'
-                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-                              : 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300'
-                          }`}>
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            {roleName}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6 text-center text-xs text-slate-400 font-mono">
-                          {user.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR') : '-'}
-                        </td>
-                        <td className="py-4 px-6 text-center">
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              onClick={() => handleOpenModal(user)}
-                              className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
-                              title="Modifier"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(user)}
-                              className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
-                              title="Supprimer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                          <div>
+                            <h4 className="font-bold text-sm text-slate-900 dark:text-white">{user.name}</h4>
+                            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono block">{user.email}</span>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                        </div>
+
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase shrink-0 ${
+                          roleName === 'ADMIN' 
+                            ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300'
+                            : roleName === 'CAISSIER'
+                            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                            : 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300'
+                        }`}>
+                          <ShieldCheck className="w-3 h-3" />
+                          {roleName}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-700 text-xs">
+                        {user.store ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[11px] rounded-lg border border-emerald-100 dark:border-emerald-800">
+                            <Store className="w-3 h-3" />
+                            {user.store.name}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-xs font-medium italic">
+                            Tous les Magasins (Global)
+                          </span>
+                        )}
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleOpenModal(user)}
+                            className="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" /> Modifier
+                          </button>
+                          <button
+                            onClick={() => handleDelete(user)}
+                            className="p-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold transition cursor-pointer"
+                            title="Supprimer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </>
         )}
       </div>
 

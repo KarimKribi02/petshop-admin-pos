@@ -368,142 +368,239 @@ export default function ProductsManagement() {
       {/* Products Data Table */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
         {loading ? (
-          <div className="py-16 text-center text-gray-400 flex flex-col items-center gap-2">
-            <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
-            <span className="text-sm">Chargement du catalogue...</span>
+          <div className="py-12 flex justify-center items-center gap-3 text-gray-500">
+            <Loader2 className="w-6 h-6 animate-spin text-purple-600" />
+            <span>Chargement des produits...</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-4 px-6">Produit</th>
-                  <th className="py-4 px-6">Code-barres</th>
-                  <th className="py-4 px-6">Catégorie</th>
-                  <th className="py-4 px-6 text-center">Stock</th>
-                  <th className="py-4 px-6 text-right">Prix Achat</th>
-                  <th className="py-4 px-6 text-right">Prix Vente</th>
-                  <th className="py-4 px-6 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
-                {filteredProducts.length === 0 ? (
+          <>
+            {/* Desktop View Table (hidden on mobile) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
                   <tr>
-                    <td colSpan="7" className="py-12 text-center text-gray-400">
-                      Aucun produit trouvé.
-                    </td>
+                    <th className="py-3.5 px-6">Produit</th>
+                    <th className="py-3.5 px-6">Code-barres</th>
+                    <th className="py-3.5 px-6">Catégorie</th>
+                    <th className="py-3.5 px-6 text-center">Stock Magasin</th>
+                    <th className="py-3.5 px-6 text-right">Prix Achat</th>
+                    <th className="py-3.5 px-6 text-right">Prix Vente POS</th>
+                    <th className="py-3.5 px-6 text-center">Actions</th>
                   </tr>
-                ) : (
-                  filteredProducts.map((product) => (
-                    <tr key={product.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
-                      <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-xl bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
-                            {getImageUrl(product.image || product.image_url) ? (
-                              <img 
-                                src={getImageUrl(product.image || product.image_url)} 
-                                alt={product.title} 
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                  if (e.currentTarget.nextElementSibling) {
-                                    e.currentTarget.nextElementSibling.style.display = 'block';
-                                  }
-                                }}
-                              />
-                            ) : null}
-                            <Package 
-                              className={`w-5 h-5 text-gray-400 ${getImageUrl(product.image || product.image_url) ? 'hidden' : 'block'}`} 
-                            />
-                          </div>
-                          <div>
-                            <span className="block">{product.title}</span>
-                            {product.description && (
-                              <p className="text-[11px] text-gray-400 font-normal truncate max-w-xs">{product.description}</p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 font-mono text-xs text-gray-500 dark:text-gray-400">{product.barcode}</td>
-                      <td className="py-4 px-6">
-                        <div className="flex flex-col gap-1 items-start">
-                          <span className="text-xs font-semibold bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-300 px-2.5 py-1 rounded-md">
-                            {product.category?.name || 'Général'}
-                          </span>
-                          {product.brand?.name && (
-                            <span className="text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
-                              {product.brand.name}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 text-center">
-                        <div className="flex flex-col items-center gap-1">
-                          <span className={`font-bold px-2.5 py-1 rounded-lg text-xs ${
-                            product.stock_quantity <= product.min_stock_alert 
-                              ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50' 
-                              : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
-                          }`}>
-                            Total: {product.stock_quantity} {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? 'Kg' : 'pcs'}
-                          </span>
-                          {product.stores && product.stores.length > 0 && (
-                            <div className="flex flex-wrap gap-1 justify-center max-w-[170px] mt-0.5">
-                              {product.stores.map((st) => (
-                                <span 
-                                  key={st.id} 
-                                  className="text-[10px] font-mono px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 font-semibold"
-                                  title={`${st.name}: ${st.pivot?.quantity || 0}`}
-                                >
-                                  {st.code || st.name.split(' ')[0]}: <strong className="text-slate-900 dark:text-white">{parseFloat(st.pivot?.quantity || 0)} {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? 'Kg' : ''}</strong>
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-4 px-6 text-right text-gray-500 dark:text-gray-400">{parseFloat(product.price_buy || 0).toFixed(2)} DH</td>
-                      <td className="py-4 px-6 text-right font-bold text-gray-900 dark:text-white">
-                        {parseFloat(product.price_sell || 0).toFixed(2)} DH
-                        {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? (
-                          <span className="block text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">/ 1 Kg</span>
-                        ) : null}
-                      </td>
-                      <td className="py-4 px-6 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          {/* Print Sticker Button */}
-                          <button
-                            onClick={() => setStickerProduct(product)}
-                            className="p-2 text-purple-600 hover:bg-purple-50 dark:hover:bg-slate-700 rounded-lg transition"
-                            title="Imprimer Étiquette (Sticker)"
-                          >
-                            <Printer className="w-4 h-4" />
-                          </button>
-
-                          {/* Edit Button */}
-                          <button
-                            onClick={() => handleOpenModal(product)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition"
-                            title="Modifier"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-
-                          {/* Delete Button */}
-                          <button
-                            onClick={() => handleDelete(product.id)}
-                            className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-lg transition"
-                            title="Supprimer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+                  {filteredProducts.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" className="py-8 text-center text-gray-400">
+                        Aucun produit trouvé.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    filteredProducts.map((product) => (
+                      <tr key={product.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
+                        <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">
+                          <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 rounded-xl bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-xs">
+                              {getImageUrl(product.image || product.image_url) ? (
+                                <img 
+                                  src={getImageUrl(product.image || product.image_url)} 
+                                  alt={product.title} 
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                    if (e.currentTarget.nextElementSibling) {
+                                      e.currentTarget.nextElementSibling.style.display = 'block';
+                                    }
+                                  }}
+                                />
+                              ) : null}
+                              <Package 
+                                className={`w-5 h-5 text-gray-400 ${getImageUrl(product.image || product.image_url) ? 'hidden' : 'block'}`} 
+                              />
+                            </div>
+                            <div>
+                              <span className="block font-bold">{product.title}</span>
+                              {product.description && (
+                                <p className="text-[11px] text-gray-400 font-normal truncate max-w-xs">{product.description}</p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 font-mono text-xs text-gray-500 dark:text-gray-400">{product.barcode}</td>
+                        <td className="py-4 px-6">
+                          <div className="flex flex-col gap-1 items-start">
+                            <span className="text-xs font-semibold bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-300 px-2.5 py-1 rounded-md">
+                              {product.category?.name || 'Général'}
+                            </span>
+                            {product.brand?.name && (
+                              <span className="text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                                {product.brand.name}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 text-center">
+                          <div className="flex flex-col items-center gap-1">
+                            <span className={`font-bold px-2.5 py-1 rounded-lg text-xs ${
+                              product.stock_quantity <= product.min_stock_alert 
+                                ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50' 
+                                : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
+                            }`}>
+                              Total: {product.stock_quantity} {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? 'Kg' : 'pcs'}
+                            </span>
+                            {product.stores && product.stores.length > 0 && (
+                              <div className="flex flex-wrap gap-1 justify-center max-w-[170px] mt-0.5">
+                                {product.stores.map((st) => (
+                                  <span 
+                                    key={st.id} 
+                                    className="text-[10px] font-mono px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 font-semibold"
+                                    title={`${st.name}: ${st.pivot?.quantity || 0}`}
+                                  >
+                                    {st.code || st.name.split(' ')[0]}: <strong className="text-slate-900 dark:text-white">{parseFloat(st.pivot?.quantity || 0)} {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? 'Kg' : ''}</strong>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-4 px-6 text-right text-gray-500 dark:text-gray-400">{parseFloat(product.price_buy || 0).toFixed(2)} DH</td>
+                        <td className="py-4 px-6 text-right font-bold text-gray-900 dark:text-white">
+                          {parseFloat(product.price_sell || 0).toFixed(2)} DH
+                          {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? (
+                            <span className="block text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">/ 1 Kg</span>
+                          ) : null}
+                        </td>
+                        <td className="py-4 px-6 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              onClick={() => setStickerProduct(product)}
+                              className="p-2 text-purple-600 hover:bg-purple-50 dark:hover:bg-slate-700 rounded-lg transition"
+                              title="Imprimer Étiquette (Sticker)"
+                            >
+                              <Printer className="w-4 h-4" />
+                            </button>
+
+                            <button
+                              onClick={() => handleOpenModal(product)}
+                              className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition"
+                              title="Modifier"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+
+                            <button
+                              onClick={() => handleDelete(product.id)}
+                              className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-lg transition"
+                              title="Supprimer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 📱 Mobile Card Layout (Visible on mobile < md) */}
+            <div className="block md:hidden space-y-3">
+              {filteredProducts.length === 0 ? (
+                <div className="py-8 text-center text-gray-400 bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700">
+                  Aucun produit trouvé.
+                </div>
+              ) : (
+                filteredProducts.map((product) => (
+                  <div 
+                    key={product.id} 
+                    className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-xs space-y-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-14 h-14 rounded-xl bg-gray-100 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 flex items-center justify-center overflow-hidden shrink-0">
+                        {getImageUrl(product.image || product.image_url) ? (
+                          <img 
+                            src={getImageUrl(product.image || product.image_url)} 
+                            alt={product.title} 
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              if (e.currentTarget.nextElementSibling) {
+                                e.currentTarget.nextElementSibling.style.display = 'block';
+                              }
+                            }}
+                          />
+                        ) : null}
+                        <Package className={`w-6 h-6 text-gray-400 ${getImageUrl(product.image || product.image_url) ? 'hidden' : 'block'}`} />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-bold text-sm text-gray-900 dark:text-white truncate">{product.title}</h4>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          <span className="font-mono text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-slate-700 px-2 py-0.5 rounded-md font-semibold">
+                            {product.barcode}
+                          </span>
+                          <span className="text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-800">
+                            {product.category?.name || 'Général'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-slate-700 text-xs">
+                      <div>
+                        <span className="text-[10px] text-gray-400 uppercase font-bold block">Stock Magasin</span>
+                        <span className={`font-bold inline-block px-2.5 py-0.5 rounded-lg text-xs mt-0.5 ${
+                          product.stock_quantity <= product.min_stock_alert 
+                            ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50' 
+                            : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
+                        }`}>
+                          {product.stock_quantity} {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? 'Kg' : 'pcs'}
+                        </span>
+                      </div>
+
+                      <div className="text-right">
+                        <span className="text-[10px] text-gray-400 uppercase font-bold block">Prix Vente</span>
+                        <span className="font-extrabold text-sm text-gray-900 dark:text-white">
+                          {parseFloat(product.price_sell || 0).toFixed(2)} DH
+                          {product.unit_type === 'WEIGHT' || product.unit_type === 'kg' ? (
+                            <span className="text-[10px] text-emerald-600 block">/ 1 Kg</span>
+                          ) : null}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Mobile Touch Action Buttons */}
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-slate-700">
+                      <button
+                        onClick={() => setStickerProduct(product)}
+                        className="px-3 py-2 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Étiquette</span>
+                      </button>
+
+                      <button
+                        onClick={() => handleOpenModal(product)}
+                        className="px-3 py-2 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Modifier</span>
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(product.id)}
+                        className="p-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold transition cursor-pointer"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
         )}
       </div>
 

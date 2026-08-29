@@ -417,9 +417,11 @@ export default function WebOrdersManagement() {
         </div>
       </div>
 
-      {/* Orders Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Orders Table & Mobile Cards */}
+      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        
+        {/* Desktop View Table (hidden on mobile) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50/80 text-slate-400 text-xs font-bold uppercase tracking-wider border-b border-slate-100">
               <tr>
@@ -462,9 +464,9 @@ export default function WebOrdersManagement() {
                       <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-slate-400" /> {order.customer_name}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500 mt-0.5 flex items-center gap-1.5">
+                      <a href={`tel:${order.phone || order.customer_phone}`} className="text-[11px] font-mono text-slate-500 hover:text-emerald-700 mt-0.5 flex items-center gap-1.5">
                         <Phone className="w-3 h-3 text-slate-400" /> {order.phone || order.customer_phone}
-                      </div>
+                      </a>
                     </td>
 
                     {/* Delivery / Pickup Mode */}
@@ -554,7 +556,7 @@ export default function WebOrdersManagement() {
                             type="button"
                             disabled={actionLoadingId === order.id}
                             onClick={() => handleValidateAndPrint(order)}
-                            className="px-3.5 py-1.5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl transition shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3.5 py-1.5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
                             title="Valider la commande et imprimer le ticket"
                           >
                             <Printer className="w-3.5 h-3.5" />
@@ -590,6 +592,131 @@ export default function WebOrdersManagement() {
             </tbody>
           </table>
         </div>
+
+        {/* 📱 Mobile Cards View (Visible on mobile < md) */}
+        <div className="block md:hidden divide-y divide-slate-100">
+          {filteredOrders.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 text-xs font-bold">
+              {loading ? 'Chargement des commandes...' : 'Aucune commande web trouvée pour ce filtre.'}
+            </div>
+          ) : (
+            filteredOrders.map((order) => (
+              <div key={order.id} className="p-4 space-y-3">
+                
+                {/* Header row: Order # & Status Select */}
+                <div className="flex justify-between items-center gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-black text-sm text-slate-900">
+                      #{order.id.toString().padStart(4, '0')}
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {new Date(order.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <select
+                      value={order.status || 'PENDING'}
+                      disabled={actionLoadingId === order.id}
+                      onChange={(e) => handleUpdateStatus(order.id, e.target.value)}
+                      className={`appearance-none pl-2.5 pr-6 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                        order.status === 'COMPLETED'
+                          ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                          : order.status === 'DELIVERED'
+                          ? 'bg-blue-50 text-blue-900 border-blue-300'
+                          : order.status === 'PROCESSING'
+                          ? 'bg-purple-50 text-purple-900 border-purple-300'
+                          : order.status === 'CANCELLED'
+                          ? 'bg-rose-50 text-rose-900 border-rose-300'
+                          : 'bg-amber-50 text-amber-900 border-amber-300'
+                      }`}
+                    >
+                      <option value="PENDING">⏳ Attente</option>
+                      <option value="PROCESSING">⚙️ En cours</option>
+                      <option value="DELIVERED">🚚 En livr.</option>
+                      <option value="COMPLETED">✅ Payée</option>
+                      <option value="CANCELLED">❌ Annulée</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Customer Details & Store */}
+                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 space-y-1.5 text-xs">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-slate-400" /> {order.customer_name}
+                    </span>
+                    <a href={`tel:${order.phone || order.customer_phone}`} className="font-mono text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                      <Phone className="w-3 h-3 text-emerald-600" /> {order.phone || order.customer_phone}
+                    </a>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-200/60">
+                    <span className="text-slate-500 truncate max-w-[200px]" title={order.address}>
+                      📍 {order.city || 'Marrakech'} - {order.address}
+                    </span>
+
+                    {order.delivery_type === 'PICKUP_STORE' ? (
+                      <span className="font-extrabold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                        Retrait
+                      </span>
+                    ) : (
+                      <span className="font-extrabold text-blue-800 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        Livraison
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Amount & Touch Actions */}
+                <div className="flex items-center justify-between pt-1">
+                  <div>
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Montant Net</span>
+                    <span className="text-base font-black text-slate-900">
+                      {parseFloat(order.total_amount || 0).toFixed(2)} DH
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(order)}
+                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Détails</span>
+                    </button>
+
+                    {order.status === 'PENDING' && (
+                      <button
+                        type="button"
+                        disabled={actionLoadingId === order.id}
+                        onClick={() => handleValidateAndPrint(order)}
+                        className="px-3 py-2 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Valider & Ticket</span>
+                      </button>
+                    )}
+
+                    {order.status === 'COMPLETED' && (
+                      <button
+                        type="button"
+                        onClick={() => printOrderReceipt(order)}
+                        className="p-2 bg-emerald-50 text-emerald-800 rounded-xl text-xs font-bold transition cursor-pointer"
+                        title="Imprimer ticket"
+                      >
+                        <Printer className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+              </div>
+            ))
+          )}
+        </div>
+
       </div>
 
       {/* 📜 Order Details Modal */}

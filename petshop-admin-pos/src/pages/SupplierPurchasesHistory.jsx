@@ -179,76 +179,126 @@ export default function SupplierPurchasesHistory() {
             <span className="text-sm">Chargement de l'historique...</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-4 px-6">Date & Magasinier</th>
-                  <th className="py-4 px-6">Fournisseur</th>
-                  <th className="py-4 px-6">N° Bon de Livraison (BL)</th>
-                  <th className="py-4 px-6">Produit Reçu</th>
-                  <th className="py-4 px-6 text-center">Quantité (+)</th>
-                  <th className="py-4 px-6 text-right">Prix d'Achat U.</th>
-                  <th className="py-4 px-6 text-right">Total Achats</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
-                {historyData.length === 0 ? (
+          <>
+            {/* Desktop View Table (hidden on mobile) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
                   <tr>
-                    <td colSpan="7" className="py-12 text-center text-gray-400">
-                      Aucune entrée de stock enregistrée avec ces filtres.
-                    </td>
+                    <th className="py-4 px-6">Date & Magasinier</th>
+                    <th className="py-4 px-6">Fournisseur</th>
+                    <th className="py-4 px-6">N° Bon de Livraison (BL)</th>
+                    <th className="py-4 px-6">Produit Reçu</th>
+                    <th className="py-4 px-6 text-center">Quantité (+)</th>
+                    <th className="py-4 px-6 text-right">Prix d'Achat U.</th>
+                    <th className="py-4 px-6 text-right">Total Achats</th>
                   </tr>
-                ) : (
-                  historyData.map((m) => {
-                    const buyPrice = parseFloat(m.product?.price_buy || 0);
-                    const totalLine = m.quantity * buyPrice;
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+                  {historyData.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" className="py-12 text-center text-gray-400">
+                        Aucune entrée de stock enregistrée avec ces filtres.
+                      </td>
+                    </tr>
+                  ) : (
+                    historyData.map((m) => {
+                      const buyPrice = parseFloat(m.product?.price_buy || 0);
+                      const totalLine = m.quantity * buyPrice;
 
-                    return (
-                      <tr key={m.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
-                        <td className="py-4 px-6">
-                          <div className="space-y-0.5">
-                            <span className="font-bold text-gray-900 dark:text-white block text-xs flex items-center gap-1">
-                              <Calendar className="w-3 h-3 text-gray-400" />
-                              {new Date(m.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                      return (
+                        <tr key={m.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
+                          <td className="py-4 px-6">
+                            <div className="space-y-0.5">
+                              <span className="font-bold text-gray-900 dark:text-white block text-xs flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-gray-400" />
+                                {new Date(m.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                              </span>
+                              <span className="text-[11px] text-gray-400 flex items-center gap-1">
+                                <User className="w-3 h-3" /> {m.user?.name || 'Magasinier'}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-4 px-6 font-bold text-amber-800 dark:text-amber-400">
+                            {m.supplier?.company_name || 'Fournisseur Inconnu'}
+                          </td>
+                          <td className="py-4 px-6">
+                            <span className="font-mono text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 px-2.5 py-1 rounded-md border border-amber-200 dark:border-amber-800">
+                              {m.bl_number || m.notes || 'Sans BL'}
                             </span>
-                            <span className="text-[11px] text-gray-400 flex items-center gap-1">
-                              <User className="w-3 h-3" /> {m.user?.name || 'Magasinier'}
+                          </td>
+                          <td className="py-4 px-6">
+                            <div className="space-y-0.5">
+                              <span className="font-bold text-gray-900 dark:text-white block">{m.product?.title || 'Produit'}</span>
+                              <span className="font-mono text-xs text-gray-400">{m.product?.barcode}</span>
+                            </div>
+                          </td>
+                          <td className="py-4 px-6 text-center">
+                            <span className="inline-flex items-center gap-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold px-3 py-1 rounded-lg text-xs border border-emerald-200 dark:border-emerald-800">
+                              +{m.quantity}
                             </span>
-                          </div>
-                        </td>
-                        <td className="py-4 px-6 font-bold text-amber-800 dark:text-amber-400">
+                          </td>
+                          <td className="py-4 px-6 text-right text-gray-600 dark:text-gray-300 font-medium">
+                            {buyPrice.toFixed(2)} DH
+                          </td>
+                          <td className="py-4 px-6 text-right font-black text-emerald-600 dark:text-emerald-400">
+                            {totalLine.toFixed(2)} DH
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 📱 Mobile Card Layout (Visible on mobile < md) */}
+            <div className="block md:hidden divide-y divide-gray-100 dark:divide-slate-700">
+              {historyData.length === 0 ? (
+                <div className="py-8 text-center text-gray-400">
+                  Aucune entrée de stock enregistrée avec ces filtres.
+                </div>
+              ) : (
+                historyData.map((m) => {
+                  const buyPrice = parseFloat(m.product?.price_buy || 0);
+                  const totalLine = m.quantity * buyPrice;
+
+                  return (
+                    <div key={m.id} className="p-4 space-y-2.5">
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <h4 className="font-bold text-sm text-gray-900 dark:text-white">{m.product?.title || 'Produit'}</h4>
+                          <span className="font-mono text-xs text-gray-400 block mt-0.5">{m.product?.barcode}</span>
+                        </div>
+                        <span className="inline-flex items-center bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold px-2.5 py-1 rounded-lg text-xs border border-emerald-200 dark:border-emerald-800 shrink-0">
+                          +{m.quantity}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs pt-1">
+                        <span className="font-bold text-amber-800 dark:text-amber-400">
                           {m.supplier?.company_name || 'Fournisseur Inconnu'}
-                        </td>
-                        <td className="py-4 px-6">
-                          <span className="font-mono text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 px-2.5 py-1 rounded-md border border-amber-200 dark:border-amber-800">
-                            {m.bl_number || m.notes || 'Sans BL'}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6">
-                          <div className="space-y-0.5">
-                            <span className="font-bold text-gray-900 dark:text-white block">{m.product?.title || 'Produit'}</span>
-                            <span className="font-mono text-xs text-gray-400">{m.product?.barcode}</span>
-                          </div>
-                        </td>
-                        <td className="py-4 px-6 text-center">
-                          <span className="inline-flex items-center gap-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold px-3 py-1 rounded-lg text-xs border border-emerald-200 dark:border-emerald-800">
-                            +{m.quantity} hba
-                          </span>
-                        </td>
-                        <td className="py-4 px-6 text-right text-gray-600 dark:text-gray-300 font-medium">
-                          {buyPrice.toFixed(2)} DH
-                        </td>
-                        <td className="py-4 px-6 text-right font-black text-emerald-600 dark:text-emerald-400">
-                          {totalLine.toFixed(2)} DH
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                        </span>
+                        <span className="font-mono text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+                          {m.bl_number || m.notes || 'Sans BL'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-slate-700/50">
+                        <span className="text-[11px] text-gray-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {new Date(m.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                        </span>
+                        <span className="font-black text-emerald-600 dark:text-emerald-400">
+                          Total: {totalLine.toFixed(2)} DH
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </>
         )}
       </div>
 

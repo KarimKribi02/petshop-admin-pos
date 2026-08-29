@@ -165,12 +165,20 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-slate-900 text-gray-800 dark:text-gray-100 font-sans">
+    <div className="flex h-screen bg-gray-50 dark:bg-slate-900 text-gray-800 dark:text-gray-100 font-sans overflow-hidden">
       
+      {/* Off-Canvas Mobile Drawer Backdrop Overlay */}
+      {mobileMenuOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden animate-in fade-in duration-200"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar Navigation */}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 w-64 bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800 text-slate-800 dark:text-white flex flex-col justify-between transition-transform duration-300 ease-in-out md:static md:translate-x-0 ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800 text-slate-800 dark:text-white flex flex-col justify-between transition-transform duration-300 ease-in-out md:static md:translate-x-0 ${
+          mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
         }`}
       >
         <div>
@@ -294,10 +302,158 @@ export default function Layout() {
         </header>
 
         {/* Dynamic Route Content */}
-        <main className="flex-1 overflow-y-auto p-6 bg-gray-50 dark:bg-slate-900">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 pb-28 md:pb-6 bg-gray-50 dark:bg-slate-900">
           <Outlet />
         </main>
       </div>
+
+      {/* 📱 Mobile Bottom Navigation Bar (Thumb Zone Access) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-1.5 py-2 shadow-lg pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        {isMagasinier ? (
+          <>
+            <Link
+              to="/products"
+              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
+                location.pathname === '/products'
+                  ? 'text-blue-600 dark:text-blue-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Package className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Stock</span>
+            </Link>
+            <Link
+              to="/stock-entry"
+              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
+                location.pathname === '/stock-entry'
+                  ? 'text-blue-600 dark:text-blue-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <PackagePlus className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Entrée</span>
+            </Link>
+            <Link
+              to="/purchases-history"
+              className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
+                location.pathname === '/purchases-history'
+                  ? 'text-blue-600 dark:text-blue-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <FileText className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Historique</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500 dark:text-slate-400"
+            >
+              <Menu className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Plus</span>
+            </button>
+          </>
+        ) : isCaissier ? (
+          <>
+            <Link
+              to="/pos"
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+                location.pathname === '/pos'
+                  ? 'text-emerald-600 dark:text-emerald-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <ShoppingCart className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Caisse POS</span>
+            </Link>
+            <Link
+              to="/web-orders"
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+                location.pathname === '/web-orders'
+                  ? 'text-emerald-600 dark:text-emerald-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Globe className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Commandes</span>
+            </Link>
+            <Link
+              to="/sales-history"
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+                location.pathname === '/sales-history'
+                  ? 'text-emerald-600 dark:text-emerald-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <FileText className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Ventes</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 dark:text-slate-400"
+            >
+              <Menu className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Plus</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <Link
+              to="/admin"
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+                location.pathname === '/admin'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <LayoutDashboard className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Dashboard</span>
+            </Link>
+            <Link
+              to="/products"
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+                location.pathname === '/products'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Package className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Stock</span>
+            </Link>
+            <Link
+              to="/stock-entry"
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+                location.pathname === '/stock-entry'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <PackagePlus className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Entrée</span>
+            </Link>
+            <Link
+              to="/pos"
+              className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+                location.pathname === '/pos'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-black'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <ShoppingCart className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">POS</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 dark:text-slate-400"
+            >
+              <Menu className="w-5 h-5 mb-0.5" />
+              <span className="text-[10px] font-bold">Plus</span>
+            </button>
+          </>
+        )}
+      </nav>
 
     </div>
   );

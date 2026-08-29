@@ -283,7 +283,7 @@ export default function BrandsManagement() {
         </div>
       )}
 
-      {/* Table */}
+      {/* Table & Mobile Cards */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-16 text-center text-gray-400 flex flex-col items-center gap-2">
@@ -291,76 +291,131 @@ export default function BrandsManagement() {
             <span className="text-sm">Chargement des marques...</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-4 px-6">Logo</th>
-                  <th className="py-4 px-6">Nom</th>
-                  <th className="py-4 px-6 text-center">Statut</th>
-                  <th className="py-4 px-6 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
-                {brands.length === 0 ? (
+          <>
+            {/* Desktop View Table (hidden on mobile) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
                   <tr>
-                    <td colSpan="4" className="py-12 text-center text-gray-400">
-                      Aucune marque enregistrée.
-                    </td>
+                    <th className="py-4 px-6">Logo</th>
+                    <th className="py-4 px-6">Nom</th>
+                    <th className="py-4 px-6 text-center">Statut</th>
+                    <th className="py-4 px-6 text-right">Actions</th>
                   </tr>
-                ) : (
-                  brands.map((brand) => (
-                    <tr key={brand.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
-                      <td className="py-4 px-6">
-                        {brand.logo ? (
-                          <img 
-                            src={getLogoUrl(brand.logo)} 
-                            alt={brand.name} 
-                            className="h-10 max-w-[100px] object-contain"
-                            onError={(e) => { e.target.onerror = null; e.target.src = 'https://via.placeholder.com/100x40?text=No+Logo'; }}
-                          />
-                        ) : (
-                          <div className="w-10 h-10 bg-gray-100 dark:bg-slate-700 rounded-lg flex items-center justify-center text-gray-400">
-                            <ImageIcon className="w-5 h-5" />
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">{brand.name}</td>
-                      <td className="py-4 px-6 text-center">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
-                          brand.is_active ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300' : 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-gray-400'
-                        }`}>
-                          <span className={`w-2 h-2 rounded-full ${brand.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}></span>
-                          {brand.is_active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button 
-                            onClick={() => handleOpenForm(brand)} 
-                            className="p-2 text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition cursor-pointer"
-                            title="Modifier"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button 
-                            onClick={() => handleDelete(brand)} 
-                            className="p-2 text-gray-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg transition cursor-pointer"
-                            title="Supprimer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+                  {brands.length === 0 ? (
+                    <tr>
+                      <td colSpan="4" className="py-12 text-center text-gray-400">
+                        Aucune marque enregistrée.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    brands.map((brand) => (
+                      <tr key={brand.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
+                        <td className="py-4 px-6">
+                          {brand.logo ? (
+                            <img 
+                              src={getLogoUrl(brand.logo)} 
+                              alt={brand.name} 
+                              className="h-10 max-w-[100px] object-contain"
+                              onError={(e) => { e.target.onerror = null; e.target.src = 'https://via.placeholder.com/100x40?text=No+Logo'; }}
+                            />
+                          ) : (
+                            <div className="w-10 h-10 bg-gray-100 dark:bg-slate-700 rounded-lg flex items-center justify-center text-gray-400">
+                              <ImageIcon className="w-5 h-5" />
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-4 px-6 font-bold text-gray-900 dark:text-white">{brand.name}</td>
+                        <td className="py-4 px-6 text-center">
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                            brand.is_active 
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' 
+                              : 'bg-rose-50 text-rose-800 border border-rose-200'
+                          }`}>
+                            <span className={`w-2 h-2 rounded-full ${brand.is_active ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
+                            {brand.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => handleOpenForm(brand)}
+                              className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer"
+                              title="Modifier"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(brand)}
+                              className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-lg transition cursor-pointer"
+                              title="Supprimer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 📱 Mobile Card Layout (Visible on mobile < md) */}
+            <div className="block md:hidden divide-y divide-gray-100 dark:divide-slate-700">
+              {brands.length === 0 ? (
+                <div className="py-8 text-center text-gray-400 text-xs font-bold">
+                  Aucune marque enregistrée.
+                </div>
+              ) : (
+                brands.map((brand) => (
+                  <div key={brand.id} className="p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      {brand.logo ? (
+                        <img 
+                          src={getLogoUrl(brand.logo)} 
+                          alt={brand.name} 
+                          className="h-10 w-12 object-contain rounded bg-gray-50 dark:bg-slate-900 p-1 border border-gray-100 dark:border-slate-800"
+                          onError={(e) => { e.target.onerror = null; e.target.style.display = 'none'; }}
+                        />
+                      ) : (
+                        <div className="w-10 h-10 bg-gray-100 dark:bg-slate-700 rounded-lg flex items-center justify-center text-gray-400 shrink-0">
+                          <ImageIcon className="w-5 h-5" />
+                        </div>
+                      )}
+                      <div>
+                        <h4 className="font-bold text-sm text-gray-900 dark:text-white">{brand.name}</h4>
+                        <span className={`inline-block text-[10px] font-bold mt-0.5 ${brand.is_active ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          ● {brand.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleOpenForm(brand)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                        title="Modifier"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(brand)}
+                        className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
         )}
       </div>
-
     </div>
   );
 }

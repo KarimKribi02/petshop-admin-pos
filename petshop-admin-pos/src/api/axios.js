@@ -2,7 +2,7 @@ import axios from 'axios';
 
 export const BACKEND_URL = 
   import.meta.env.VITE_BACKEND_URL || 
-  (typeof window !== 'undefined' && window.location.hostname ? `http://${window.location.hostname}:8000` : 'http://192.168.100.236:8000');
+  (typeof window !== 'undefined' && window.location.hostname ? `http://${window.location.hostname}:8000` : 'http://localhost:8000');
 
 export const API_BASE_URL = 
   import.meta.env.VITE_API_BASE_URL || 

@@ -146,27 +146,27 @@ export default function Dashboard() {
   });
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8 bg-slate-50/50 dark:bg-slate-900 min-h-screen">
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 bg-slate-50/50 dark:bg-slate-900 min-h-screen">
       
       {/* 🔍 Top Bar: Header, Store Filter & Search */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             Tableau de Bord Admin
           </h1>
-          <p className="text-slate-500 dark:text-gray-400 text-xs mt-1">
+          <p className="text-slate-500 dark:text-gray-400 text-xs mt-0.5">
             Aperçu en temps réel des ventes, du stock et des activités du magasin.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
           {/* Multi-Store Dropdown Filter */}
           <div className="flex items-center gap-2">
-            <label className="text-xs font-bold text-slate-500 uppercase whitespace-nowrap">Magasin:</label>
+            <label className="text-xs font-bold text-slate-500 uppercase whitespace-nowrap hidden sm:inline">Magasin:</label>
             <select
               value={selectedStore}
               onChange={(e) => setSelectedStore(e.target.value)}
-              className="px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-800 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-700/20 cursor-pointer"
+              className="w-full sm:w-auto px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl text-xs font-bold text-slate-800 dark:text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-700/20 cursor-pointer"
             >
               <option value="ALL">Tous les Magasins (Global)</option>
               {stores.map((s) => (
@@ -175,42 +175,44 @@ export default function Dashboard() {
             </select>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative flex-1 md:w-72">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-            <input
-              type="text"
-              placeholder="Rechercher commandes, articles..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl text-xs font-medium text-slate-800 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition"
-            />
-          </div>
+          <div className="flex items-center gap-2">
+            {/* Search Bar */}
+            <div className="relative flex-1 md:w-64">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Rechercher..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl text-xs font-medium text-slate-800 dark:text-white shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 transition"
+              />
+            </div>
 
-          {/* Refresh Button */}
-          <button
-            onClick={() => fetchDashboardData(selectedStore)}
-            disabled={loading}
-            className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-gray-200 rounded-2xl transition shadow-sm cursor-pointer"
-            title="Actualiser"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-700' : ''}`} />
-          </button>
+            {/* Refresh Button */}
+            <button
+              onClick={() => fetchDashboardData(selectedStore)}
+              disabled={loading}
+              className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-gray-200 rounded-2xl transition shadow-xs cursor-pointer shrink-0"
+              title="Actualiser"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-700' : ''}`} />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* 📊 Top 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         
         {/* Card 1: Total Revenue */}
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Chiffre d'Affaires</span>
-            <div className="w-9 h-9 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold border border-emerald-100 dark:border-emerald-800">
+        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs">
+          <div className="flex justify-between items-start mb-2.5">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Chiffre d'Affaires</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold border border-emerald-100 dark:border-emerald-800">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {parseFloat(stats.totalRevenue).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} <span className="text-xs font-bold text-slate-400">DH</span>
           </div>
           <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1">
@@ -219,14 +221,14 @@ export default function Dashboard() {
         </div>
 
         {/* Card 2: Commandes Totales */}
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Commandes Totales</span>
-            <div className="w-9 h-9 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-800">
+        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs">
+          <div className="flex justify-between items-start mb-2.5">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Commandes Totales</span>
+            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-800">
               <ShoppingBag className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {stats.totalOrders}
           </div>
           <div className="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-2 flex items-center gap-1">
@@ -235,14 +237,14 @@ export default function Dashboard() {
         </div>
 
         {/* Card 3: Catalogue Produits */}
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Catalogue Produits</span>
-            <div className="w-9 h-9 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-100 dark:border-purple-800">
+        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs">
+          <div className="flex justify-between items-start mb-2.5">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Catalogue Produits</span>
+            <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-100 dark:border-purple-800">
               <Package className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {stats.totalProducts}
           </div>
           <div className="text-[11px] text-slate-400 font-medium mt-2">
@@ -251,14 +253,14 @@ export default function Dashboard() {
         </div>
 
         {/* Card 4: Alertes Stock Bas */}
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm">
-          <div className="flex justify-between items-start mb-3">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Alertes Stock Bas</span>
-            <div className="w-9 h-9 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-100 dark:border-amber-800">
+        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs">
+          <div className="flex justify-between items-start mb-2.5">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Alertes Stock Bas</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-100 dark:border-amber-800">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {stats.lowStockCount || lowStockProducts.length || 0}
           </div>
           <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-2">
@@ -269,39 +271,39 @@ export default function Dashboard() {
       </div>
 
       {/* 🏪 Breakdown: Ventes POS vs Ventes Web */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         
         {/* POS Caisse */}
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-800">
-              <Store className="w-6 h-6" />
+        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs flex items-center justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-800 shrink-0">
+              <Store className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-slate-900 dark:text-white text-sm">Ventes Caisse (POS)</h4>
-              <p className="text-xs text-slate-400 dark:text-gray-400">{stats.posOrdersCount || stats.totalOrders} ventes enregistrées en caisse</p>
+              <h4 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">Ventes Caisse (POS)</h4>
+              <p className="text-[11px] text-slate-400 dark:text-gray-400">{stats.posOrdersCount || stats.totalOrders} ventes enregistrées</p>
             </div>
           </div>
           <div className="text-right">
-            <span className="text-xl font-black text-slate-900 dark:text-white">
+            <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
               {parseFloat(stats.posRevenue).toFixed(2)} DH
             </span>
           </div>
         </div>
 
         {/* E-Commerce Web */}
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-100 dark:border-emerald-800">
-              <Globe className="w-6 h-6" />
+        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs flex items-center justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-100 dark:border-emerald-800 shrink-0">
+              <Globe className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-slate-900 dark:text-white text-sm">Ventes Web (E-Commerce)</h4>
-              <p className="text-xs text-slate-400 dark:text-gray-400">{stats.webOrdersCount || 0} commandes sur la boutique web</p>
+              <h4 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">Ventes Web (E-Commerce)</h4>
+              <p className="text-[11px] text-slate-400 dark:text-gray-400">{stats.webOrdersCount || 0} commandes web</p>
             </div>
           </div>
           <div className="text-right">
-            <span className="text-xl font-black text-slate-900 dark:text-white">
+            <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
               {parseFloat(stats.webRevenue || 0).toFixed(2)} DH
             </span>
           </div>
@@ -310,21 +312,22 @@ export default function Dashboard() {
       </div>
 
       {/* ⚠️ Low Stock Alerts & Top Products Split View */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         
         {/* Left 2 Cols: Alertes Stock Bas */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm p-6 space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-4">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs p-4 sm:p-6 space-y-4">
+          <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-3">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-500" />
-              <h3 className="font-extrabold text-slate-900 dark:text-white text-base">Alertes de Stock Bas</h3>
+              <h3 className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">Alertes de Stock Bas</h3>
             </div>
-            <span className="px-3 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-bold rounded-full text-xs border border-amber-200 dark:border-amber-800">
+            <span className="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-bold rounded-full text-xs border border-amber-200 dark:border-amber-800">
               {lowStockProducts.length} Produits
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Desktop Table View (hidden on mobile) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-slate-400 uppercase font-bold border-b border-slate-100 dark:border-slate-700">
                 <tr>
@@ -358,28 +361,52 @@ export default function Dashboard() {
               </tbody>
             </table>
           </div>
+
+          {/* 📱 Mobile Cards View for Low Stock */}
+          <div className="block md:hidden space-y-2.5">
+            {lowStockProducts.length === 0 ? (
+              <div className="py-6 text-center text-slate-400 text-xs">
+                Aucun produit en alerte de stock bas.
+              </div>
+            ) : (
+              lowStockProducts.map((p) => (
+                <div key={p.id} className="p-3 bg-slate-50/80 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">{p.title}</h4>
+                    <span className="font-mono text-[10px] text-slate-400 block">{p.barcode}</span>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="px-2 py-0.5 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 rounded-md font-black text-[11px] block border border-rose-200 dark:border-rose-800">
+                      {p.quantity} en stock
+                    </span>
+                    <span className="text-xs font-black text-slate-900 dark:text-white mt-0.5 block">{p.price_sell} DH</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
         {/* Right Col: Top Produits Vendus */}
-        <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm p-6 space-y-4">
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-4">
+        <div className="bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs p-4 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-3">
             <TrendingUp className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <h3 className="font-extrabold text-slate-900 dark:text-white text-base">Top Produits Vendus</h3>
+            <h3 className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">Top Produits Vendus</h3>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {topProducts.length === 0 ? (
-              <div className="py-8 text-center text-slate-400 text-xs">
+              <div className="py-6 text-center text-slate-400 text-xs">
                 Aucun produit vendu pour le moment.
               </div>
             ) : (
               topProducts.map((item, idx) => (
-                <div key={idx} className="p-3 bg-slate-50/80 dark:bg-slate-900 rounded-2xl flex items-center justify-between border border-slate-100 dark:border-slate-800">
-                  <div>
-                    <span className="font-bold text-slate-900 dark:text-white text-xs block">{item.title}</span>
-                    <span className="text-[11px] text-slate-400 dark:text-gray-400 font-medium">Vendus : {item.total_sold} unités</span>
+                <div key={idx} className="p-3 bg-slate-50/80 dark:bg-slate-900 rounded-xl flex items-center justify-between border border-slate-100 dark:border-slate-800 gap-2">
+                  <div className="min-w-0">
+                    <span className="font-bold text-slate-900 dark:text-white text-xs block truncate">{item.title}</span>
+                    <span className="text-[10px] text-slate-400 dark:text-gray-400 font-medium">Vendus : {item.total_sold}</span>
                   </div>
-                  <span className="font-black text-emerald-600 dark:text-emerald-400 text-xs">
+                  <span className="font-black text-emerald-600 dark:text-emerald-400 text-xs shrink-0">
                     {parseFloat(item.total_revenue).toFixed(2)} DH
                   </span>
                 </div>
@@ -390,24 +417,25 @@ export default function Dashboard() {
 
       </div>
 
-      {/* 📜 Recent Orders Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
-          <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Recent Orders</h3>
+      {/* 📜 Recent Orders Table / Mobile Cards */}
+      <div className="bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-700 shadow-xs overflow-hidden">
+        <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Commandes Récents</h3>
           <a href="/sales-history" className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
-            View All Orders
+            Voir Tout
           </a>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Desktop Table View (hidden on mobile) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50/60 dark:bg-slate-900 text-slate-400 text-xs font-bold uppercase tracking-wider">
               <tr>
-                <th className="py-4 px-6">ORDER ID</th>
-                <th className="py-4 px-6">CUSTOMER NAME</th>
-                <th className="py-4 px-6">PHONE</th>
-                <th className="py-4 px-6">TOTAL PRICE</th>
-                <th className="py-4 px-6">STATUS</th>
+                <th className="py-4 px-6">CMD N°</th>
+                <th className="py-4 px-6">CLIENT</th>
+                <th className="py-4 px-6">TÉLÉPHONE</th>
+                <th className="py-4 px-6">MONTANT TOTAL</th>
+                <th className="py-4 px-6">STATUT</th>
                 <th className="py-4 px-6">DATE</th>
               </tr>
             </thead>
@@ -415,7 +443,7 @@ export default function Dashboard() {
               {filteredOrders.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-12 text-center text-slate-400 text-xs">
-                    No recent orders found.
+                    Aucune commande récente trouvée.
                   </td>
                 </tr>
               ) : (
@@ -431,22 +459,58 @@ export default function Dashboard() {
                       {order.phone || '0600000000'}
                     </td>
                     <td className="py-4 px-6 font-black text-slate-900 dark:text-white">
-                      {parseFloat(order.total_amount).toFixed(2)} MAD
+                      {parseFloat(order.total_amount).toFixed(2)} DH
                     </td>
                     <td className="py-4 px-6">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        Completed
+                        Terminée
                       </span>
                     </td>
                     <td className="py-4 px-6 text-xs text-slate-400 font-mono">
-                      {new Date(order.created_at).toLocaleDateString()}
+                      {new Date(order.created_at).toLocaleDateString('fr-FR')}
                     </td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* 📱 Mobile Cards View for Recent Orders */}
+        <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-700/80">
+          {filteredOrders.length === 0 ? (
+            <div className="py-8 text-center text-slate-400 text-xs">
+              Aucune commande récente trouvée.
+            </div>
+          ) : (
+            filteredOrders.map((order) => (
+              <div key={order.id} className="p-4 space-y-2">
+                <div className="flex justify-between items-start gap-2">
+                  <div>
+                    <span className="font-mono font-bold text-xs text-slate-900 dark:text-white block">
+                      #{order.id.toString().padStart(4, '0')}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                      {order.customer_name || order.user?.name || 'Client POS'}
+                    </span>
+                  </div>
+                  <span className="font-black text-sm text-slate-900 dark:text-white">
+                    {parseFloat(order.total_amount).toFixed(2)} DH
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <span className="text-slate-400 font-mono text-[11px]">
+                    {new Date(order.created_at).toLocaleDateString('fr-FR')}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    Terminée
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

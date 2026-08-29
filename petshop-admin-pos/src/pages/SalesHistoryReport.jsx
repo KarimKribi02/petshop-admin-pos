@@ -214,7 +214,7 @@ export default function SalesHistoryReport() {
 
       </div>
 
-      {/* 📜 Sales Data Table */}
+      {/* 📜 Sales Data Table & Mobile Cards */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden print:hidden">
         {loading ? (
           <div className="py-16 text-center text-gray-400 flex flex-col items-center gap-2">
@@ -222,59 +222,112 @@ export default function SalesHistoryReport() {
             <span className="text-sm">Chargement des ventes...</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-4 px-6">Ticket N°</th>
-                  <th className="py-4 px-6">Date & Heure</th>
-                  <th className="py-4 px-6">Caissier</th>
-                  <th className="py-4 px-6">Articles</th>
-                  <th className="py-4 px-6 text-right">Total Net</th>
-                  <th className="py-4 px-6 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
-                {orders.length === 0 ? (
+          <>
+            {/* Desktop View Table (hidden on mobile) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
                   <tr>
-                    <td colSpan="6" className="py-12 text-center text-gray-400">
-                      Aucune vente enregistrée pour cette période / caissier.
-                    </td>
+                    <th className="py-4 px-6">Ticket N°</th>
+                    <th className="py-4 px-6">Date & Heure</th>
+                    <th className="py-4 px-6">Caissier</th>
+                    <th className="py-4 px-6">Articles</th>
+                    <th className="py-4 px-6 text-right">Total Net</th>
+                    <th className="py-4 px-6 text-center">Action</th>
                   </tr>
-                ) : (
-                  orders.map((order) => {
-                    const items = order.order_items || order.orderItems || [];
-                    return (
-                      <tr key={order.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
-                        <td className="py-4 px-6 font-black text-gray-900 dark:text-white">#{order.id}</td>
-                        <td className="py-4 px-6 text-xs text-gray-600 dark:text-gray-300 font-mono">
-                          {new Date(order.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
-                        </td>
-                        <td className="py-4 px-6 font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-gray-400" />
-                          {order.user?.name || 'Caissier 1'}
-                        </td>
-                        <td className="py-4 px-6 text-xs text-gray-600 dark:text-gray-300 max-w-[250px] truncate">
-                          {items.map(i => `${i.quantity}x ${i.product?.title || i.title || 'Produit'}`).join(', ')}
-                        </td>
-                        <td className="py-4 px-6 text-right font-black text-emerald-600 dark:text-emerald-400 text-base">
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="py-12 text-center text-gray-400">
+                        Aucune vente enregistrée pour cette période / caissier.
+                      </td>
+                    </tr>
+                  ) : (
+                    orders.map((order) => {
+                      const items = order.order_items || order.orderItems || [];
+                      return (
+                        <tr key={order.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-700/50 transition">
+                          <td className="py-4 px-6 font-black text-gray-900 dark:text-white">#{order.id}</td>
+                          <td className="py-4 px-6 text-xs text-gray-600 dark:text-gray-300 font-mono">
+                            {new Date(order.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                          </td>
+                          <td className="py-4 px-6 font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                            <User className="w-3.5 h-3.5 text-gray-400" />
+                            {order.user?.name || 'Caissier 1'}
+                          </td>
+                          <td className="py-4 px-6 text-xs text-gray-600 dark:text-gray-300 max-w-[250px] truncate">
+                            {items.map(i => `${i.quantity}x ${i.product?.title || i.title || 'Produit'}`).join(', ')}
+                          </td>
+                          <td className="py-4 px-6 text-right font-black text-emerald-600 dark:text-emerald-400 text-base">
+                            {parseFloat(order.total_amount).toFixed(2)} DH
+                          </td>
+                          <td className="py-4 px-6 text-center">
+                            <button
+                              onClick={() => setSelectedOrderForPrint({ order, caissier: order.user?.name })}
+                              className="p-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-slate-700 rounded-lg font-bold text-xs flex items-center gap-1 mx-auto cursor-pointer transition"
+                            >
+                              <Printer className="w-4 h-4" /> Ticket
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 📱 Mobile Card Layout (Visible on mobile < md) */}
+            <div className="block md:hidden divide-y divide-gray-100 dark:divide-slate-700">
+              {orders.length === 0 ? (
+                <div className="py-8 text-center text-gray-400 text-xs">
+                  Aucune vente enregistrée pour cette période.
+                </div>
+              ) : (
+                orders.map((order) => {
+                  const items = order.order_items || order.orderItems || [];
+                  return (
+                    <div key={order.id} className="p-4 space-y-2.5">
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <span className="font-mono font-black text-sm text-gray-900 dark:text-white block">
+                            Ticket #{order.id}
+                          </span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400 font-mono block">
+                            {new Date(order.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                          </span>
+                        </div>
+                        <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
                           {parseFloat(order.total_amount).toFixed(2)} DH
-                        </td>
-                        <td className="py-4 px-6 text-center">
-                          <button
-                            onClick={() => setSelectedOrderForPrint({ order, caissier: order.user?.name })}
-                            className="p-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-slate-700 rounded-lg font-bold text-xs flex items-center gap-1 mx-auto cursor-pointer transition"
-                          >
-                            <Printer className="w-4 h-4" /> Ticket
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100 dark:border-slate-700">
+                        <span className="text-gray-600 dark:text-gray-300 font-semibold flex items-center gap-1">
+                          <User className="w-3.5 h-3.5 text-gray-400" />
+                          {order.user?.name || 'Caissier'}
+                        </span>
+
+                        <button
+                          onClick={() => setSelectedOrderForPrint({ order, caissier: order.user?.name })}
+                          className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer border border-emerald-200 dark:border-emerald-800"
+                        >
+                          <Printer className="w-3.5 h-3.5" /> Ticket
+                        </button>
+                      </div>
+
+                      {items.length > 0 && (
+                        <div className="text-[11px] text-gray-400 dark:text-gray-400 bg-gray-50 dark:bg-slate-900 p-2 rounded-xl border border-gray-100 dark:border-slate-800 truncate">
+                          {items.map(i => `${i.quantity}x ${i.product?.title || i.title || 'Produit'}`).join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </>
         )}
       </div>
 

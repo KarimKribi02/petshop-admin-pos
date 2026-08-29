@@ -200,12 +200,10 @@ export default function CategoriesManagement() {
           <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-slate-700 flex items-center justify-center mb-4">
             <FolderTree className="w-8 h-8 text-gray-300 dark:text-slate-500" />
           </div>
-          <p className="font-bold text-gray-500 dark:text-gray-400">Aucune cat�gorie trouv�e</p>
-          <p className="text-sm text-gray-400 mt-1">Ajoutez votre premi�re cat�gorie ci-dessus.</p>
+          <p className="font-bold text-gray-500 dark:text-gray-400">Aucune catégorie trouvée</p>
+          <p className="text-sm text-gray-400 mt-1">Ajoutez votre première catégorie ci-dessus.</p>
         </div>
       ) : viewMode === 'grid' ? (
-
-        /* --- GRID VIEW --- */
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
           {filteredCategories.map((cat, idx) => {
             const imgSrc = cat.image ? getCategoryImageUrl(cat.image) : null;
@@ -239,7 +237,7 @@ export default function CategoriesManagement() {
                     {cat.is_active ? 'Actif' : 'Inactif'}
                   </span>
 
-                  {/* Action buttons � appear on hover */}
+                  {/* Action buttons appear on hover */}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-3">
                     <button
                       onClick={() => handleOpenModal(cat)}
@@ -273,12 +271,11 @@ export default function CategoriesManagement() {
             );
           })}
         </div>
-
       ) : (
-
-        /* --- LIST VIEW --- */
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+          
+          {/* Desktop Table View (hidden on mobile) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 dark:bg-slate-900 text-gray-400 text-xs font-bold uppercase tracking-wider">
                 <tr>
@@ -307,7 +304,7 @@ export default function CategoriesManagement() {
                           <span className="font-bold text-gray-900 dark:text-white">{cat.name}</span>
                         </div>
                       </td>
-                      <td className="py-4 px-6 text-gray-400 text-xs max-w-xs truncate">{cat.description || '�'}</td>
+                      <td className="py-4 px-6 text-gray-400 text-xs max-w-xs truncate">{cat.description || '—'}</td>
                       <td className="py-4 px-6 font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
                         <Package className="w-3.5 h-3.5 text-emerald-600" />
                         {cat.products_count || 0}
@@ -329,6 +326,53 @@ export default function CategoriesManagement() {
                 })}
               </tbody>
             </table>
+          </div>
+
+          {/* 📱 Mobile Cards View (Visible on mobile < md) */}
+          <div className="block md:hidden divide-y divide-gray-100 dark:divide-slate-700">
+            {filteredCategories.map((cat, idx) => {
+              const imgSrc = cat.image ? getCategoryImageUrl(cat.image) : null;
+              const grad = gradients[idx % gradients.length];
+              return (
+                <div key={cat.id} className="p-4 space-y-3">
+                  <div className="flex justify-between items-center gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br ${grad} flex items-center justify-center`}>
+                        {imgSrc
+                          ? <img src={imgSrc} alt={cat.name} className="w-full h-full object-cover" onError={(e) => { e.target.onerror = null; e.target.style.display = 'none'; }} />
+                          : <span className="text-white text-xs font-black">{cat.name.substring(0, 2).toUpperCase()}</span>
+                        }
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-sm text-gray-900 dark:text-white">{cat.name}</h4>
+                        <span className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
+                          <Package className="w-3 h-3 text-emerald-600" /> {cat.products_count || 0} produits
+                        </span>
+                      </div>
+                    </div>
+
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${cat.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-400'}`}>
+                      {cat.is_active ? 'Actif' : 'Inactif'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-slate-700 text-xs">
+                    <span className="text-gray-400 font-mono text-[11px]">
+                      {new Date(cat.created_at).toLocaleDateString()}
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleOpenModal(cat)} className="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+                        <Edit3 className="w-3.5 h-3.5" /> Modifier
+                      </button>
+                      <button onClick={() => handleDelete(cat)} className="p-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold transition cursor-pointer" title="Supprimer">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
