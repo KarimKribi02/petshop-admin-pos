@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios, { getImageUrl } from '../api/axios';
+import ChangePasswordModal from './ChangePasswordModal';
 import { 
   LayoutDashboard, 
   ShoppingCart, 
@@ -9,6 +10,7 @@ import {
   PackagePlus, 
   Package, 
   LogOut, 
+  KeyRound,
   User, 
   Users as UsersIcon,
   Award,
@@ -28,6 +30,7 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [storeSettings, setStoreSettings] = useState(null);
 
   useEffect(() => {
@@ -250,8 +253,20 @@ export default function Layout() {
 
           <button
             type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setChangePasswordOpen(true);
+            }}
+            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Changer mot de passe</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors border border-rose-100 dark:border-rose-900/30"
+            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors border border-rose-100 dark:border-rose-900/30 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Déconnexion</span>
@@ -263,36 +278,48 @@ export default function Layout() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         
         {/* Top Navbar */}
-        <header className="h-16 bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between px-6 shadow-sm">
-          <div className="flex items-center space-x-4">
+        <header className="h-14 sm:h-16 shrink-0 bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between gap-2 px-3 sm:px-6 shadow-sm">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
             <button
               type="button"
-              className="md:hidden text-gray-600 dark:text-gray-300 focus:outline-none"
+              className="md:hidden shrink-0 p-1.5 -ml-1 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-none cursor-pointer"
               onClick={() => setMobileMenuOpen(true)}
+              aria-label="Ouvrir le menu"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-sm sm:text-lg md:text-xl font-bold text-gray-900 dark:text-white truncate">
               {navItems.find((i) => i.path === location.pathname)?.label || 'Petshop Management'}
             </h1>
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* User Info & Role Badge */}
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 hidden sm:inline-block">
                 {user?.name}
               </span>
-              <span className={`px-2.5 py-1 text-xs font-black rounded-lg border uppercase ${getRoleBadgeStyle(primaryRole)}`}>
+              <span className={`px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-black rounded-lg border uppercase whitespace-nowrap ${getRoleBadgeStyle(primaryRole)}`}>
                 {primaryRole}
               </span>
             </div>
+
+            {/* Top Change Password Button */}
+            <button
+              type="button"
+              onClick={() => setChangePasswordOpen(true)}
+              className="flex items-center justify-center gap-1.5 p-2 sm:px-3 sm:py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition border border-slate-200 dark:border-slate-600 cursor-pointer"
+              title="Changer le mot de passe"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span className="hidden md:inline">Mot de passe</span>
+            </button>
 
             {/* Top Logout Button */}
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-lg transition border border-rose-200 dark:border-rose-900/40"
+              className="flex items-center justify-center gap-1.5 p-2 sm:px-3 sm:py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-lg transition border border-rose-200 dark:border-rose-900/40 cursor-pointer"
               title="Déconnexion"
             >
               <LogOut className="w-4 h-4" />
@@ -302,7 +329,7 @@ export default function Layout() {
         </header>
 
         {/* Dynamic Route Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 pb-28 md:pb-6 bg-gray-50 dark:bg-slate-900">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 bg-gray-50 dark:bg-slate-900">
           <Outlet />
         </main>
       </div>
@@ -454,6 +481,13 @@ export default function Layout() {
           </>
         )}
       </nav>
+
+      {/* Change Password Modal (All Authenticated Roles) */}
+      <ChangePasswordModal
+        isOpen={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+        user={user}
+      />
 
     </div>
   );

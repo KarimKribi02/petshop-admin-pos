@@ -342,7 +342,7 @@ export default function PosTerminal() {
   };
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto min-h-screen bg-slate-50/60 font-sans">
+    <div className="max-w-[1600px] mx-auto font-sans">
       
       {/* 🖨️ Thermal Receipt Printer Modal */}
       {showReceipt && successOrder && (
@@ -354,9 +354,9 @@ export default function PosTerminal() {
 
       {/* Error / Alert Toast */}
       {error && (
-        <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl flex items-center justify-between shadow-sm animate-fade-in">
+        <div className="mb-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 p-4 rounded-2xl flex items-center justify-between shadow-sm animate-fade-in">
           <div className="flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 flex-shrink-0" />
             <span className="text-xs font-bold">{error}</span>
           </div>
           <button onClick={() => setError(null)} className="text-rose-400 hover:text-rose-600 p-1">
@@ -366,43 +366,43 @@ export default function PosTerminal() {
       )}
 
       {/* Layout Grid: Left (Products Grid 65%) | Right (Panier / Checkout 35%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
         
         {/* 🛍️ LEFT SECTION: Products Visual Catalogue & Search (8 Cols) */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-5">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4 sm:space-y-5">
           
           {/* Top Search Bar & Category Pills */}
-          <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-slate-800 p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-700 shadow-sm space-y-3 sm:space-y-4">
             
             {/* Cashier Assigned Store Banner */}
             {user?.store && (
-              <div className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-2xl border border-emerald-200 dark:border-emerald-800 text-xs font-bold w-fit">
-                <Store className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                <span>Caisse : <strong>{user.store.name} ({user.store.code})</strong></span>
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-xl sm:rounded-2xl border border-emerald-200 dark:border-emerald-800/80 text-xs font-bold w-full sm:w-fit">
+                <Store className="w-4 h-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <span className="truncate">Caisse : <strong>{user.store.name} ({user.store.code})</strong></span>
               </div>
             )}
 
             {/* Search Input & Mobile Camera Scanner Button */}
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+                <Search className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 sm:w-5 sm:h-5" />
                 <input
                   type="text"
                   autoFocus
-                  placeholder="Search menu items or scan barcode..."
+                  placeholder="Rechercher un produit ou scanner..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   onKeyDown={handleSearchKeyDown}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200/80 rounded-2xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:bg-white transition"
+                  className="w-full pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl sm:rounded-2xl text-sm font-semibold text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/25 focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-900 transition"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setIsCameraScannerOpen(true)}
-                className="px-4 py-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition shrink-0 cursor-pointer"
+                className="px-4 py-2.5 sm:py-3 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition shrink-0 cursor-pointer"
                 title="Scanner un code-barres avec la caméra"
               >
-                <Camera className="w-4 h-4 text-emerald-300" />
+                <Camera className="w-4 h-4 text-emerald-200" />
                 <span>Scanner avec la caméra</span>
               </button>
             </div>
@@ -412,13 +412,13 @@ export default function PosTerminal() {
               <button
                 type="button"
                 onClick={() => setSelectedCategory('ALL')}
-                className={`px-4 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 sm:px-4 py-2 rounded-xl sm:rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition whitespace-nowrap cursor-pointer ${
                   selectedCategory === 'ALL'
-                    ? 'bg-emerald-800 text-white shadow-md shadow-emerald-800/20'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                    ? 'bg-emerald-700 text-white shadow-md shadow-emerald-700/20'
+                    : 'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700'
                 }`}
               >
-                <Grid className="w-3.5 h-3.5" /> All Products
+                <Grid className="w-3.5 h-3.5" /> Tous
               </button>
 
               {categories.map((cat) => (
@@ -426,10 +426,10 @@ export default function PosTerminal() {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id.toString())}
-                  className={`px-4 py-2 rounded-2xl text-xs font-extrabold transition whitespace-nowrap cursor-pointer ${
+                  className={`px-3.5 sm:px-4 py-2 rounded-xl sm:rounded-2xl text-xs font-extrabold transition whitespace-nowrap cursor-pointer ${
                     selectedCategory === cat.id.toString()
-                      ? 'bg-emerald-800 text-white shadow-md shadow-emerald-800/20'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                      ? 'bg-emerald-700 text-white shadow-md shadow-emerald-700/20'
+                      : 'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700'
                   }`}
                 >
                   {cat.name}
@@ -440,11 +440,11 @@ export default function PosTerminal() {
           </div>
 
           {/* 📦 Products Visual Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {filteredProducts.length === 0 ? (
-              <div className="col-span-full py-16 text-center text-slate-400 space-y-2 bg-white rounded-3xl border border-slate-200/80">
-                <Package className="w-12 h-12 mx-auto text-slate-300" />
-                <p className="text-sm font-bold text-slate-600">Aucun produit trouvé</p>
+              <div className="col-span-full py-16 text-center text-slate-400 space-y-2 bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-700">
+                <Package className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" />
+                <p className="text-sm font-bold text-slate-600 dark:text-slate-300">Aucun produit trouvé</p>
                 <p className="text-xs text-slate-400">Essayez un autre mot-clé ou catégorie.</p>
               </div>
             ) : (
@@ -455,10 +455,10 @@ export default function PosTerminal() {
                 return (
                   <div
                     key={product.id}
-                    className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between group"
+                    className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-700 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between group"
                   >
                     {/* Product Thumbnail */}
-                    <div className="w-full h-28 bg-slate-50 rounded-2xl mb-3 flex items-center justify-center p-2 overflow-hidden border border-slate-100 group-hover:scale-105 transition duration-200">
+                    <div className="w-full h-24 sm:h-28 bg-slate-50 dark:bg-slate-900/70 rounded-xl sm:rounded-2xl mb-2.5 sm:mb-3 flex items-center justify-center p-2 overflow-hidden border border-slate-100 dark:border-slate-700/60 group-hover:scale-105 transition duration-200">
                       {displayImg ? (
                         <img 
                           src={displayImg} 
@@ -467,16 +467,16 @@ export default function PosTerminal() {
                           onError={(e) => { e.target.onerror = null; e.target.style.display = 'none'; }}
                         />
                       ) : (
-                        <Package className="w-10 h-10 text-slate-300" />
+                        <Package className="w-9 h-9 sm:w-10 sm:h-10 text-slate-300 dark:text-slate-600" />
                       )}
                     </div>
 
                     {/* Info & Price */}
                     <div className="space-y-1">
-                      <h4 className="font-extrabold text-slate-900 text-xs truncate" title={product.title}>
+                      <h4 className="font-extrabold text-slate-900 dark:text-white text-xs truncate" title={product.title}>
                         {product.title}
                       </h4>
-                      <span className="text-[11px] font-mono font-bold text-slate-400 block">
+                      <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 block">
                         {product.unit_type === 'WEIGHT' 
                           ? `${parseFloat(product.price_sell).toFixed(2)} DH / Kg` 
                           : `${parseFloat(product.price_sell).toFixed(2)} DH`}
@@ -484,19 +484,22 @@ export default function PosTerminal() {
                     </div>
 
                     {/* Add Button (+) */}
-                    <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-100">
-                      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-lg ${
+                    <div className="mt-2.5 sm:mt-3 flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/80">
+                      <span className={`text-[10px] font-extrabold px-2 py-1 rounded-lg truncate min-w-0 ${
                         stock <= 0 
-                          ? 'bg-rose-50 text-rose-600' 
-                          : 'text-emerald-700 bg-emerald-50'
+                          ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400' 
+                          : 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60'
                       }`}>
-                        Stock: {stock} {user?.store ? `(${user.store.code || user.store.name.split(' ')[0]})` : ''}
+                        Stock: {stock}
+                        {user?.store && (
+                          <span className="hidden sm:inline"> ({user.store.code || user.store.name.split(' ')[0]})</span>
+                        )}
                       </span>
 
                       <button
                         type="button"
                         onClick={() => handleAddToCart(product)}
-                        className="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white flex items-center justify-center transition shadow-md active:scale-95 cursor-pointer"
+                        className="w-8 h-8 shrink-0 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center transition shadow-md active:scale-95 cursor-pointer"
                         title="Ajouter au panier"
                       >
                         <Plus className="w-4 h-4" />
@@ -511,13 +514,13 @@ export default function PosTerminal() {
         </div>
 
         {/* 🛒 RIGHT SECTION: Receipt / Order Sidebar (4 Cols) */}
-        <div className="lg:col-span-5 xl:col-span-4 bg-white rounded-3xl border border-slate-200/80 shadow-lg p-6 space-y-6 sticky top-6">
+        <div className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-700 shadow-lg p-4 sm:p-6 space-y-5 sm:space-y-6 lg:sticky lg:top-6">
           
           {/* Header Receipt Info */}
-          <div className="flex justify-between items-center border-b border-slate-100 pb-4">
+          <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-4">
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase block tracking-wider">Purchase Receipt</span>
-              <h3 className="text-base font-black text-slate-900">#{receiptNumber}</h3>
+              <span className="text-[10px] font-bold text-slate-400 uppercase block tracking-wider">Ticket de caisse</span>
+              <h3 className="text-base font-black text-slate-900 dark:text-white">#{receiptNumber}</h3>
             </div>
             <button
               type="button"
@@ -525,7 +528,7 @@ export default function PosTerminal() {
                 setCart([]);
                 setAmountReceived('');
               }}
-              className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition cursor-pointer"
+              className="p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
               title="Vider le panier"
             >
               <Trash2 className="w-4 h-4" />
@@ -535,9 +538,9 @@ export default function PosTerminal() {
           {/* Cart Items List */}
           <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
             {cart.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 space-y-2">
-                <ShoppingBag className="w-10 h-10 mx-auto text-slate-300" />
-                <p className="text-xs font-bold text-slate-600">Le panier est vide.</p>
+              <div className="py-10 sm:py-12 text-center text-slate-400 space-y-2">
+                <ShoppingBag className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600" />
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Le panier est vide.</p>
                 <p className="text-[11px]">Cliquez sur un produit pour l'ajouter.</p>
               </div>
             ) : (
@@ -550,19 +553,19 @@ export default function PosTerminal() {
                 const itemImg = getImageUrl(item.image || item.image_url);
 
                 return (
-                  <div key={itemId} className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-3">
+                  <div key={itemId} className="p-3 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-3">
                     
                     {/* Item Thumbnail & Title */}
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 bg-white rounded-xl border border-slate-200 p-1 flex-shrink-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-10 h-10 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-1 flex-shrink-0 flex items-center justify-center overflow-hidden">
                         {itemImg ? (
                           <img src={itemImg} alt={item.title} className="w-full h-full object-contain" />
                         ) : (
-                          <Package className="w-5 h-5 text-slate-300" />
+                          <Package className="w-5 h-5 text-slate-300 dark:text-slate-600" />
                         )}
                       </div>
                       <div className="truncate">
-                        <h5 className="font-extrabold text-slate-900 text-xs truncate">
+                        <h5 className="font-extrabold text-slate-900 dark:text-white text-xs truncate">
                           {item.display_title || item.title}
                         </h5>
                         <span className="text-[10px] font-bold text-slate-400 block">
@@ -574,11 +577,11 @@ export default function PosTerminal() {
                     {/* Controls & Price */}
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {!item.is_weight ? (
-                        <div className="flex items-center bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                        <div className="flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
                           <button
                             type="button"
                             onClick={() => updateQty(itemId, -1, stockLimit)}
-                            className="px-2 py-1 text-slate-500 hover:bg-slate-100 font-bold cursor-pointer"
+                            className="px-2 py-1 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold cursor-pointer"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -588,13 +591,13 @@ export default function PosTerminal() {
                             min="1"
                             value={item.quantity}
                             onChange={(e) => handleQuantityInput(itemId, e.target.value, stockLimit)}
-                            className="w-10 text-center font-black text-xs text-slate-900 py-0.5 focus:outline-none"
+                            className="w-10 text-center font-black text-xs text-slate-900 dark:text-white bg-transparent py-0.5 focus:outline-none"
                           />
 
                           <button
                             type="button"
                             onClick={() => updateQty(itemId, 1, stockLimit)}
-                            className="px-2 py-1 text-slate-500 hover:bg-slate-100 font-bold cursor-pointer"
+                            className="px-2 py-1 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
@@ -610,7 +613,7 @@ export default function PosTerminal() {
                         </button>
                       )}
 
-                      <span className="font-black text-xs text-slate-900 min-w-[60px] text-right">
+                      <span className="font-black text-xs text-slate-900 dark:text-white min-w-[60px] text-right">
                         {itemPrice.toFixed(2)} DH
                       </span>
                     </div>
@@ -622,28 +625,28 @@ export default function PosTerminal() {
           </div>
 
           {/* Payment Method Selector */}
-          <div className="space-y-2 pt-3 border-t border-slate-100">
+          <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-700">
             <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Mode de Paiement</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setPaymentMethod('CASH')}
-                className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 border transition cursor-pointer ${
+                className={`py-2.5 px-3 rounded-xl sm:rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 border transition cursor-pointer ${
                   paymentMethod === 'CASH'
-                    ? 'bg-emerald-800 border-emerald-800 text-white shadow-md'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-emerald-700 border-emerald-700 text-white shadow-md'
+                    : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
-                <Banknote className="w-4 h-4" /> Espèces (CASH)
+                <Banknote className="w-4 h-4" /> Espèces
               </button>
 
               <button
                 type="button"
                 onClick={() => setPaymentMethod('TPE')}
-                className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 border transition cursor-pointer ${
+                className={`py-2.5 px-3 rounded-xl sm:rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 border transition cursor-pointer ${
                   paymentMethod === 'TPE'
                     ? 'bg-blue-600 border-blue-600 text-white shadow-md'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                 }`}
               >
                 <CreditCard className="w-4 h-4" /> Carte / TPE
@@ -653,9 +656,9 @@ export default function PosTerminal() {
 
           {/* Cash Change Calculator (Montant Reçu & Rendu Monnaie) */}
           {paymentMethod === 'CASH' && (
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-              <div className="flex justify-between items-center">
-                <label className="text-xs font-extrabold text-slate-600 uppercase">Montant Donné par Client (DH)</label>
+            <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="flex justify-between items-center gap-2">
+                <label className="text-xs font-extrabold text-slate-600 dark:text-slate-300 uppercase">Montant Reçu (DH)</label>
                 <span className="text-[10px] text-slate-400 font-bold">Calculateur de Rendu</span>
               </div>
 
@@ -666,16 +669,16 @@ export default function PosTerminal() {
                   placeholder={`Ex: ${Math.ceil(totalAmount / 50) * 50 || 100}`}
                   value={amountReceived}
                   onChange={(e) => setAmountReceived(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-black text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800/20"
+                  className="w-full px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-black text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/25 focus:border-emerald-600"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">DH</span>
               </div>
 
               {/* Big Clear Change Display */}
               {parseFloat(amountReceived) > 0 && (
-                <div className="flex justify-between items-center pt-2 border-t border-slate-200">
-                  <span className="text-xs font-black text-slate-500 uppercase">RENDU MONNAIE:</span>
-                  <span className={`text-base font-black ${parseFloat(amountReceived) >= totalAmount ? 'text-emerald-700' : 'text-rose-600'}`}>
+                <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase">RENDU MONNAIE:</span>
+                  <span className={`text-base font-black ${parseFloat(amountReceived) >= totalAmount ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                     {changeAmount().toFixed(2)} DH
                   </span>
                 </div>
@@ -684,10 +687,10 @@ export default function PosTerminal() {
           )}
 
           {/* Total & Checkout */}
-          <div className="pt-2 border-t border-slate-100 space-y-3">
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-700 space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-xs font-extrabold text-slate-500 uppercase">Total Net</span>
-              <span className="text-2xl font-black text-emerald-800">
+              <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase">Total Net</span>
+              <span className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
                 {totalAmount.toFixed(2)} <span className="text-xs font-bold text-slate-400">DH</span>
               </span>
             </div>
@@ -696,14 +699,14 @@ export default function PosTerminal() {
               type="button"
               disabled={cart.length === 0 || submitting}
               onClick={handleCheckout}
-              className="w-full py-3.5 bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider rounded-2xl transition shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider rounded-2xl transition shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <>
                   <CheckCircle className="w-4 h-4" />
-                  Place Order — {totalAmount.toFixed(2)} DH
+                  Valider la vente — {totalAmount.toFixed(2)} DH
                 </>
               )}
             </button>
@@ -721,30 +724,30 @@ export default function PosTerminal() {
 
         return (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-5">
-              <div className="flex justify-between items-center border-b pb-3">
-                <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                  <Scale className="w-5 h-5 text-emerald-800" /> Saisie du Poids (Grammes)
+            <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-5 sm:p-6 space-y-5">
+              <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-3">
+                <h3 className="font-extrabold text-slate-900 dark:text-white text-base flex items-center gap-2">
+                  <Scale className="w-5 h-5 text-emerald-700 dark:text-emerald-400" /> Saisie du Poids (Grammes)
                 </h3>
                 <button 
                   type="button"
                   onClick={() => setWeightProduct(null)} 
-                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 space-y-1">
-                <span className="text-xs font-bold text-emerald-800 block uppercase">{weightProduct.title}</span>
-                <div className="flex justify-between text-xs font-black text-slate-900">
+              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/50 rounded-2xl border border-emerald-100 dark:border-emerald-800/70 space-y-1">
+                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 block uppercase">{weightProduct.title}</span>
+                <div className="flex justify-between text-xs font-black text-slate-900 dark:text-white">
                   <span>Tarif : {livePricePerKg.toFixed(2)} DH / 1 Kg</span>
-                  <span className="text-emerald-700">{(livePricePerKg / 10).toFixed(2)} DH / 100g</span>
+                  <span className="text-emerald-700 dark:text-emerald-400">{(livePricePerKg / 10).toFixed(2)} DH / 100g</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase text-slate-600">Poids pesé (en Grammes)</label>
+                <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300">Poids pesé (en Grammes)</label>
                 <div className="relative">
                   <input
                     type="number"
@@ -757,7 +760,7 @@ export default function PosTerminal() {
                         confirmWeightItem();
                       }
                     }}
-                    className="w-full pl-4 pr-16 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xl font-black text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                    className="w-full pl-4 pr-16 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-xl font-black text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/25"
                   />
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400">
                     grammes
@@ -773,8 +776,8 @@ export default function PosTerminal() {
                       onClick={() => setEnteredGrams(w.toString())}
                       className={`px-2.5 py-1 text-xs font-bold rounded-xl transition cursor-pointer border ${
                         enteredGrams === w.toString()
-                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
-                          : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
+                          ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       {w >= 1000 ? `${w / 1000} Kg` : `${w}g`}
@@ -784,11 +787,11 @@ export default function PosTerminal() {
               </div>
 
               {/* Live Calculated Total Box */}
-              <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                   Total calculé ({liveGrams}g / {(liveGrams / 1000).toFixed(2)} Kg) :
                 </span>
-                <span className="text-lg font-black text-emerald-900">
+                <span className="text-lg font-black text-emerald-700 dark:text-emerald-400">
                   {liveTotal.toFixed(2)} <span className="text-xs font-bold text-slate-500">DH</span>
                 </span>
               </div>
@@ -797,7 +800,7 @@ export default function PosTerminal() {
                 <button 
                   type="button"
                   onClick={() => setWeightProduct(null)} 
-                  className="px-5 py-2.5 bg-slate-100 font-bold rounded-xl text-xs uppercase cursor-pointer hover:bg-slate-200 transition"
+                  className="px-5 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl text-xs uppercase cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition"
                 >
                   Annuler
                 </button>
@@ -805,7 +808,7 @@ export default function PosTerminal() {
                   type="button"
                   onClick={confirmWeightItem} 
                   disabled={!liveGrams || liveGrams <= 0}
-                  className="px-6 py-2.5 bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs uppercase cursor-pointer shadow-md transition"
+                  className="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs uppercase cursor-pointer shadow-md transition"
                 >
                   Ajouter au ticket ({liveTotal.toFixed(2)} DH)
                 </button>
