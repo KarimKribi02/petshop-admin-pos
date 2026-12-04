@@ -19,8 +19,8 @@ jobs:
           port: ${{ secrets.SSH_PORT || 22 }}
           timeout: 60s
           command_timeout: 10m
-          script_stop: true
           script: |
+            set -e
             echo "=== 1. SYNCING GIT REPO ==="
             cd /var/www/petshop/petshop-admin-pos
             git fetch --all
